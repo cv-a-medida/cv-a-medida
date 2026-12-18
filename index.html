@@ -1,0 +1,1817 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV a Medida</title>
+<meta name="description" content="Adapta tu CV a cada vacante para pasar los filtros ATS y llamar la atención del reclutador. Gratis y sin inventar experiencia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* Layout: una mesa de trabajo. Arriba los dos documentos de entrada (CV y vacante) lado a lado;
+   abajo el informe: lectura ATS (como la ve una máquina) + lectura del reclutador + CV adaptado en hoja blanca. */
+:root {
+  --bg: #EDF0F3; --surface: #FFFFFF; --surface-2: #F5F7F9; --line: #D5DBE2; --line-2: #E4E8ED;
+  --ink: #141C27; --ink-2: #4B5768; --ink-3: #6E7A8A;
+  --accent: #2446C2; --accent-2: #1B3696; --accent-ink: #FFFFFF; --accent-soft: #E3E9FB;
+  --hl: #F3EF5C; --hl-ink: #24220A;
+  --ok: #1D7347; --ok-bg: #E1F2E8; --warn: #9A5A06; --warn-bg: #FBEFD9; --bad: #AE2E29; --bad-bg: #FBE3E1;
+  --doc-bg: #FFFFFF; --doc-ink: #1A1A1A; --doc-muted: #555555; --doc-rule: #BFBFBF;
+  --shadow: 0 1px 2px rgba(20,28,39,.06), 0 6px 24px rgba(20,28,39,.07);
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --f-doc: Calibri, Carlito, Arial, Helvetica, sans-serif;
+  --r: 10px; --r-sm: 6px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E131A; --surface: #151C26; --surface-2: #1B2430; --line: #2A3544; --line-2: #222C39;
+  --ink: #E5EAF1; --ink-2: #A6B1C0; --ink-3: #7F8B9B;
+  --accent: #7E9CFF; --accent-2: #9DB4FF; --accent-ink: #0A1022; --accent-soft: #1E2A4A;
+  --hl: #D8D44A; --hl-ink: #1C1B05;
+  --ok: #5FCB93; --ok-bg: #16301F; --warn: #E6A84F; --warn-bg: #33260F; --bad: #F2817A; --bad-bg: #3A1B19;
+  --doc-bg: #FFFFFF; --doc-ink: #1A1A1A; --doc-muted: #555555; --doc-rule: #BFBFBF;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35);
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0E131A; --surface: #151C26; --surface-2: #1B2430; --line: #2A3544; --line-2: #222C39;
+  --ink: #E5EAF1; --ink-2: #A6B1C0; --ink-3: #7F8B9B;
+  --accent: #7E9CFF; --accent-2: #9DB4FF; --accent-ink: #0A1022; --accent-soft: #1E2A4A;
+  --hl: #D8D44A; --hl-ink: #1C1B05;
+  --ok: #5FCB93; --ok-bg: #16301F; --warn: #E6A84F; --warn-bg: #33260F; --bad: #F2817A; --bad-bg: #3A1B19;
+  --doc-bg: #FFFFFF; --doc-ink: #1A1A1A; --doc-muted: #555555; --doc-rule: #BFBFBF;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+#recBody { display: grid; gap: 14px; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--ink-2); }
+.small { font-size: 0.85rem; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.label { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+mark { background: var(--hl); color: var(--hl-ink); padding: 0 .15em; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Cabecera */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 28px; }
+.brand { display: grid; gap: 6px; max-width: 62ch; }
+.brand h1 span { background: linear-gradient(transparent 58%, var(--hl) 58%, var(--hl) 92%, transparent 92%); padding: 0 .1em; color: inherit; }
+.steps { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: .85rem; color: var(--ink-2); }
+.steps li b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); font-family: var(--f-mono); font-size: .75rem; color: var(--ink-2); }
+.steps li.on { border-color: var(--accent); color: var(--ink); }
+.steps li.on b { background: var(--accent); color: var(--accent-ink); }
+.steps li.done b { background: var(--ok); color: var(--surface); }
+
+/* Paneles de entrada */
+.inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; align-content: start; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.panel-head h2 { display: flex; align-items: center; gap: 10px; }
+.tag { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--hl); color: var(--hl-ink); }
+textarea, input[type="text"], select { width: 100%; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; }
+textarea { min-height: 300px; resize: vertical; font-size: .88rem; line-height: 1.55; font-family: var(--f-body); }
+textarea:focus, input:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.drop { border: 1.5px dashed var(--line); border-radius: var(--r-sm); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .85rem; color: var(--ink-2); background: var(--surface); }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.counter { font-family: var(--f-mono); font-size: .75rem; color: var(--ink-3); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: .8rem; color: var(--ink-2); font-weight: 500; }
+
+/* Barra de acción */
+.actionbar { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: space-between; }
+.opts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.opts .field { min-width: 150px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink-2); cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* Botones */
+.btn { font: inherit; font-weight: 600; font-size: .9rem; border-radius: var(--r-sm); padding: 9px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.btn:hover { border-color: var(--ink-3); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+.btn.big { padding: 12px 20px; font-size: 1rem; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); padding-inline: 8px; }
+.btn.ghost:hover { background: var(--accent-soft); }
+.btn.sm { padding: 6px 10px; font-size: .8rem; }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Estado */
+.status { display: none; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-sm); font-size: .9rem; background: var(--accent-soft); color: var(--ink); }
+.status.show { display: flex; }
+.status.err { background: var(--bad-bg); color: var(--bad); }
+.status.warn { background: var(--warn-bg); color: var(--warn); }
+.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border: 1px solid var(--warn); border-radius: var(--r); background: var(--warn-bg); color: var(--ink); }
+.notice-body { display: grid; gap: 4px; max-width: 78ch; min-width: 0; }
+.notice-body b { color: var(--warn); font-size: .95rem; }
+.notice-body p { font-size: .9rem; }
+
+/* Informe */
+.report { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.side { display: grid; gap: 16px; min-width: 0; }
+.score-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 14px; box-shadow: var(--shadow); }
+.scores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.score { display: grid; gap: 6px; }
+.score .num { font-family: var(--f-display); font-weight: 800; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.score .num small { font-size: 1rem; font-weight: 600; color: var(--ink-3); }
+.bar { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line-2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--ink-3); transition: width .6s ease; }
+.lvl-ok { color: var(--ok); } .lvl-warn { color: var(--warn); } .lvl-bad { color: var(--bad); }
+.bar i.lvl-ok { background: var(--ok); } .bar i.lvl-warn { background: var(--warn); } .bar i.lvl-bad { background: var(--bad); }
+.delta { font-family: var(--f-mono); font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); justify-self: start; }
+.verdict { font-size: .9rem; color: var(--ink-2); border-top: 1px solid var(--line-2); padding-top: 12px; }
+
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: .8rem; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.chip.ok { background: var(--ok-bg); border-color: transparent; } .chip.ok::before { background: var(--ok); }
+.chip.miss { background: var(--bad-bg); border-color: transparent; } .chip.miss::before { background: var(--bad); }
+.chip.add { background: var(--hl); color: var(--hl-ink); border-color: transparent; } .chip.add::before { background: var(--hl-ink); }
+.chip.lost, .chip.warn { background: var(--warn-bg); border-color: transparent; } .chip.lost::before, .chip.warn::before { background: var(--warn); }
+.chip.lost { text-decoration: line-through; text-decoration-color: var(--warn); }
+.verdict .btn { margin-top: 8px; }
+.chip .w { font-family: var(--f-mono); font-size: .68rem; opacity: .7; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: .75rem; color: var(--ink-3); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checks li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; font-size: .86rem; align-items: start; }
+.checks li .ic { font-family: var(--f-mono); font-weight: 600; text-align: center; border-radius: 4px; line-height: 20px; height: 20px; font-size: .75rem; }
+.checks li.ok .ic { background: var(--ok-bg); color: var(--ok); }
+.checks li.warn .ic { background: var(--warn-bg); color: var(--warn); }
+.checks li.bad .ic { background: var(--bad-bg); color: var(--bad); }
+.list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .88rem; }
+.list.pitch li::marker { color: var(--accent); }
+.box.lead { border-color: var(--accent); background: var(--accent-soft); }
+.req { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--line-2); align-items: start; }
+.req:first-of-type { border-top: 0; }
+.req .pri { font-family: var(--f-mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-left: 6px; }
+.req .ev { grid-column: 1 / -1; font-size: .84rem; color: var(--ink-2); }
+
+/* Pestañas */
+.main { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; display: grid; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 6px 8px 0; overflow-x: auto; }
+.tab { font: inherit; font-size: .9rem; font-weight: 600; color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; cursor: pointer; white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .n { font-family: var(--f-mono); font-size: .7rem; background: var(--surface-2); border-radius: 99px; padding: 1px 6px; margin-left: 4px; }
+.pane { padding: 18px; display: grid; gap: 16px; min-width: 0; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.empty { display: grid; gap: 10px; place-items: start; padding: 28px; border: 1.5px dashed var(--line); border-radius: var(--r); color: var(--ink-2); }
+
+/* Hoja del CV (siempre papel blanco, como el archivo final) */
+.sheet-wrap { background: var(--surface-2); border-radius: var(--r-sm); padding: clamp(8px, 2.5vw, 28px); overflow-x: auto; }
+.sheet { background: var(--doc-bg); color: var(--doc-ink); font-family: var(--f-doc); font-size: 10.5pt; line-height: 1.38; max-width: 794px; margin: 0 auto; padding: clamp(18px, 5vw, 56px); box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 8px 30px rgba(0,0,0,.08); }
+.sheet[contenteditable="true"] { outline: 2px dashed var(--accent); outline-offset: 4px; }
+.sheet h1 { font-family: var(--f-doc); font-size: 20pt; font-weight: 700; letter-spacing: 0; color: var(--doc-ink); margin: 0; }
+.sheet .cv-title { font-size: 12pt; font-weight: 600; margin-top: 2px; }
+.sheet .cv-contact { color: var(--doc-muted); font-size: 9.5pt; margin-top: 4px; overflow-wrap: anywhere; }
+.sheet h2 { font-family: var(--f-doc); font-size: 11pt; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--doc-ink); border-bottom: 1px solid var(--doc-rule); padding-bottom: 2px; margin: 14px 0 6px; }
+.sheet .job { margin-bottom: 8px; }
+.sheet .job-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 700; }
+.sheet .job-sub { color: var(--doc-muted); font-style: italic; }
+.sheet ul { margin: 3px 0 0; padding-left: 18px; }
+.sheet li { margin: 1px 0; }
+.sheet p { margin: 0 0 4px; }
+.ph { background: #FFF3A6; color: #3A3300; padding: 0 2px; border-radius: 2px; }
+
+/* Cambios, preguntas, carta, chat */
+.change { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface-2); }
+.change .sec { font-family: var(--f-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.change .why { font-size: .85rem; color: var(--ink-2); }
+.q { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--r-sm); }
+.q textarea { min-height: 64px; }
+.letter { white-space: pre-wrap; font-family: var(--f-doc); font-size: 11pt; line-height: 1.55; background: var(--doc-bg); color: var(--doc-ink); padding: clamp(16px, 4vw, 40px); border-radius: var(--r-sm); border: 1px solid var(--line); max-width: 794px; }
+.chat { display: grid; gap: 10px; }
+.msgs { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
+.msg { padding: 8px 12px; border-radius: var(--r-sm); font-size: .88rem; max-width: 85%; }
+.msg.me { background: var(--accent-soft); justify-self: end; }
+.msg.bot { background: var(--surface-2); border: 1px solid var(--line-2); }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.tip { padding: 14px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line-2); display: grid; gap: 6px; font-size: .86rem; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: var(--r-sm); font-size: .9rem; box-shadow: var(--shadow); z-index: 20; max-width: calc(100vw - 32px); }
+footer { color: var(--ink-3); font-size: .8rem; text-align: center; padding-top: 8px; }
+
+@media (max-width: 900px) {
+  .inputs, .report { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .fields, .scores { grid-template-columns: minmax(0, 1fr); }
+  textarea { min-height: 220px; }
+  .score .num { font-size: 2.2rem; }
+  .actionbar .btn.big { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.consent { flex: 1 1 100%; align-items: flex-start; line-height: 1.45; max-width: 92ch; }
+.consent input { margin-top: 2px; flex: none; }
+.consent a, .privacy a, footer a { color: var(--accent); }
+.privacy summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.privacy ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: .88rem; color: var(--ink-2); max-width: 82ch; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <p class="label">Asistente de postulación · ATS + reclutador</p>
+      <h1>CV a <span>Medida</span></h1>
+      <p class="muted">Pega tu CV y la vacante. El bot mide cuánto calzan, encuentra las palabras clave que busca el ATS y reescribe tu CV para esa vacante sin inventar experiencia.</p>
+    </div>
+    <ol class="steps" id="steps" aria-label="Progreso">
+      <li class="on" data-step="1"><b>1</b>Datos</li>
+      <li data-step="2"><b>2</b>Diagnóstico</li>
+      <li data-step="3"><b>3</b>CV adaptado</li>
+    </ol>
+  </header>
+
+  <div class="notice" id="aiNotice" role="status" hidden>
+    <div class="notice-body">
+      <b id="aiNoticeTitle"></b>
+      <p id="aiNoticeText"></p>
+    </div>
+  </div>
+
+  <section class="inputs" aria-label="Datos de entrada">
+    <div class="panel" id="cvPanel">
+      <div class="panel-head"><h2>Tu CV <span class="tag" id="cvTag">Ejemplo</span></h2><span class="counter" id="cvCount"></span></div>
+      <div class="drop" id="cvDrop">
+        <span>Sube un PDF, DOCX o TXT, o pega el texto abajo. El bot usa tu contenido y lo rearma en un formato limpio que los ATS leen bien.</span>
+        <label class="btn sm" for="cvFile">Subir archivo</label>
+        <input type="file" id="cvFile" accept=".pdf,.docx,.txt,.md" hidden>
+      </div>
+      <textarea id="cvText" spellcheck="false" aria-label="Texto del CV"></textarea>
+    </div>
+    <div class="panel" id="jobPanel">
+      <div class="panel-head"><h2>La vacante <span class="tag" id="jobTag">Ejemplo</span></h2><span class="counter" id="jobCount"></span></div>
+      <div class="fields">
+        <div class="field"><label for="jobTitle">Cargo</label><input type="text" id="jobTitle" placeholder="Ej.: Analista de Compras"></div>
+        <div class="field"><label for="jobCompany">Empresa</label><input type="text" id="jobCompany" placeholder="Ej.: Empresa S.A."></div>
+      </div>
+      <textarea id="jobText" aria-label="Texto de la vacante" placeholder="Pega aquí la descripción completa del aviso: funciones, requisitos, deseables."></textarea>
+    </div>
+  </section>
+
+  <section class="actionbar" aria-label="Opciones">
+    <div class="opts">
+      <div class="field"><label for="optLang">Idioma del CV</label>
+        <select id="optLang"><option value="es">Español</option><option value="en">Inglés</option><option value="auto">Igual que la vacante</option></select></div>
+      <div class="field"><label for="optLen">Extensión (tope fijo: 2 páginas)</label>
+        <select id="optLen"><option value="2" selected>Hasta 2 páginas</option><option value="1">1 página</option></select></div>
+      <div class="field"><label for="optTone">Tono</label>
+        <select id="optTone"><option value="profesional">Profesional</option><option value="ejecutivo">Ejecutivo</option><option value="técnico">Técnico</option><option value="cercano">Cercano</option></select></div>
+      <label class="check"><input type="checkbox" id="optBest" checked> Máxima calidad (más lento)</label>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnClear" type="button">Limpiar</button>
+      <button class="btn" id="btnCopyPrompt" type="button" title="Copia una instrucción con tu CV y la vacante para pegarla en el chat de IA que prefieras, sin enviar nada desde este sitio.">Copiar instrucción para tu IA</button>
+      <button class="btn primary big" id="btnRun" type="button">Adaptar mi CV</button>
+    </div>
+    <label class="check consent"><input type="checkbox" id="optConsent"> <span>Acepto que mi CV y la vacante se envíen a la IA de Google (Gemini) para adaptarlos. Antes de enviarlos, la página oculta mi nombre, RUT, teléfono, correo, dirección y enlaces. <a href="#privacidad">Qué pasa con mis datos</a></span></label>
+  </section>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <section class="report" id="report" aria-label="Resultado">
+    <aside class="side">
+      <div class="score-card">
+        <div class="panel-head"><h2>Calce ATS</h2><span class="label" id="scoreSrc">Lectura local</span></div>
+        <div class="scores">
+          <div class="score"><span class="label">CV original</span><span class="num" id="sBefore">–</span><div class="bar"><i id="bBefore"></i></div></div>
+          <div class="score"><span class="label">CV adaptado</span><span class="num" id="sAfter">–</span><div class="bar"><i id="bAfter"></i></div></div>
+        </div>
+        <span class="delta" id="sDelta" hidden></span>
+        <p class="verdict" id="verdict"></p>
+      </div>
+      <div class="box">
+        <div class="panel-head"><h3>Palabras clave de la vacante</h3><span class="counter" id="kwCount"></span></div>
+        <div class="chips" id="kwChips"></div>
+        <div class="legend"><span class="chip ok">en tu CV</span><span class="chip miss">falta</span><span class="chip add">agregada al adaptar</span><span class="chip lost" id="lgLost" hidden>se perdió al adaptar</span></div>
+      </div>
+      <div class="box">
+        <h3>Revisión de formato</h3>
+        <ul class="checks" id="fmtChecks"></ul>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="tabs" role="tablist" aria-label="Secciones del resultado">
+        <button class="tab" role="tab" id="t-cv" aria-selected="true" data-tab="cv">CV adaptado</button>
+        <button class="tab" role="tab" id="t-rec" aria-selected="false" data-tab="rec">Reclutador</button>
+        <button class="tab" role="tab" id="t-chg" aria-selected="false" data-tab="chg">Cambios <span class="n" id="nChg">0</span></button>
+        <button class="tab" role="tab" id="t-qs" aria-selected="false" data-tab="qs">Preguntas <span class="n" id="nQs">0</span></button>
+        <button class="tab" role="tab" id="t-letter" aria-selected="false" data-tab="letter">Carta</button>
+        <button class="tab" role="tab" id="t-tips" aria-selected="false" data-tab="tips">Guía ATS</button>
+      </div>
+
+      <div class="pane" role="tabpanel" data-pane="cv" aria-labelledby="t-cv">
+        <div class="empty" id="cvEmpty">
+          <h3>Aún no hay CV adaptado</h3>
+          <p>Revisa el diagnóstico de la izquierda y presiona <b>Adaptar mi CV</b>. La IA reescribirá tu CV con las palabras clave de la vacante, en un formato que los ATS leen sin problemas.</p>
+        </div>
+        <div id="cvOut" hidden>
+          <div class="toolbar">
+            <div class="row">
+              <span class="chip" id="pageMeter" title="Medido con el mismo diseño del PDF descargable" hidden></span>
+              <button class="btn sm" id="btnFit" type="button" hidden>Ajustar a 2 páginas</button>
+              <button class="btn sm" id="btnEdit" type="button">Editar a mano</button>
+              <span class="small muted" id="editHint" hidden>Edita directo en la hoja. Las descargas usan tu versión.</span>
+            </div>
+            <div class="row">
+              <button class="btn sm" id="dlDocx" type="button">Descargar Word</button>
+              <button class="btn sm" id="dlPdf" type="button">Descargar PDF</button>
+              <button class="btn sm" id="dlTxt" type="button">TXT</button>
+              <button class="btn sm" id="cpCv" type="button">Copiar</button>
+            </div>
+          </div>
+          <p class="small muted" id="phNote" hidden>Los textos <span class="ph">[resaltados]</span> son datos que debes completar o confirmar antes de enviar.</p>
+          <div class="sheet-wrap"><article class="sheet" id="sheet" spellcheck="true"></article></div>
+          <div class="box chat" id="chat">
+            <div class="panel-head"><h3>Pídele ajustes al bot</h3><span class="small muted">Reescribe el CV según tu instrucción</span></div>
+            <div class="msgs" id="msgs" aria-live="polite"></div>
+            <div class="suggest" id="suggest">
+              <button class="btn sm" type="button" data-say="Hazlo más corto, que quepa en 1 página.">Más corto</button>
+              <button class="btn sm" type="button" data-say="Refuerza los logros con métricas donde mi CV ya da datos.">Más métricas</button>
+              <button class="btn sm" type="button" data-say="Enfatiza más el liderazgo y la gestión de equipos.">Más liderazgo</button>
+              <button class="btn sm" type="button" data-say="Tradúcelo al inglés manteniendo las palabras clave en inglés de la vacante.">En inglés</button>
+            </div>
+            <form class="row" id="chatForm">
+              <input type="text" id="chatIn" placeholder="Ej.: Agrega que manejo Excel avanzado (tablas dinámicas) desde 2021" aria-label="Instrucción para el bot" style="flex:1 1 240px">
+              <button class="btn primary" type="submit" id="chatBtn">Aplicar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" role="tabpanel" data-pane="rec" aria-labelledby="t-rec" hidden>
+        <div class="empty" id="recEmpty"><h3>La mirada del reclutador</h3><p>Al adaptar tu CV, la IA lo lee como lo haría un reclutador en sus primeros segundos: qué destaca, qué falta y qué genera dudas.</p></div>
+        <div id="recBody" hidden></div>
+      </div>
+
+      <div class="pane" role="tabpanel" data-pane="chg" aria-labelledby="t-chg" hidden>
+        <div class="empty" id="chgEmpty"><h3>Qué se cambió y por qué</h3><p>Cada ajuste del CV adaptado aparece aquí con su motivo, para que revises que todo sea verdad antes de postular.</p></div>
+        <div id="chgList" class="chips" style="display:grid;gap:10px"></div>
+      </div>
+
+      <div class="pane" role="tabpanel" data-pane="qs" aria-labelledby="t-qs" hidden>
+        <div class="empty" id="qsEmpty"><h3>Preguntas para cerrar brechas</h3><p>Si la vacante pide algo que tu CV no muestra, el bot te pregunta antes de agregarlo. Responde y se incorpora al CV.</p></div>
+        <div id="qsList" style="display:grid;gap:10px"></div>
+        <div class="row" id="qsActions" hidden><button class="btn primary" id="btnAnswers" type="button">Incorporar respuestas al CV</button><span class="small muted">Deja en blanco lo que no aplique.</span></div>
+      </div>
+
+      <div class="pane" role="tabpanel" data-pane="letter" aria-labelledby="t-letter" hidden>
+        <div class="toolbar">
+          <p class="muted small" style="max-width:60ch">Carta de presentación breve, basada solo en lo que dice tu CV y alineada con la vacante.</p>
+          <div class="row">
+            <button class="btn primary" id="btnLetter" type="button">Generar carta</button>
+            <button class="btn sm" id="dlLetter" type="button" hidden>Descargar Word</button>
+            <button class="btn sm" id="cpLetter" type="button" hidden>Copiar</button>
+          </div>
+        </div>
+        <div class="letter" id="letterOut" hidden></div>
+      </div>
+
+      <div class="pane" role="tabpanel" data-pane="tips" aria-labelledby="t-tips" hidden>
+        <div class="tips">
+          <div class="tip"><span class="label">Formato</span><b>Una columna, sin tablas</b><p class="muted">Los ATS leen de arriba hacia abajo. Columnas, tablas, cuadros de texto e íconos desordenan o borran información.</p></div>
+          <div class="tip"><span class="label">Encabezados</span><b>Usa nombres estándar</b><p class="muted">“Experiencia laboral”, “Educación”, “Habilidades”, “Certificaciones”, “Idiomas”. Títulos creativos confunden al parser.</p></div>
+          <div class="tip"><span class="label">Palabras clave</span><b>Copia el término exacto</b><p class="muted">Si el aviso dice “Power BI”, escribe “Power BI”, no “herramientas de BI”. Pon la sigla y la forma larga: “Gestión de Proyectos (PMP)”.</p></div>
+          <div class="tip"><span class="label">Logros</span><b>Verbo + acción + resultado</b><p class="muted">“Reduje el quiebre de stock de 9% a 4% en 6 meses” pesa más que “responsable del inventario”.</p></div>
+          <div class="tip"><span class="label">Fechas</span><b>Mes y año en cada cargo</b><p class="muted">Formato consistente (“03/2021 – 06/2024” o “mar. 2021 – jun. 2024”). Los ATS calculan años de experiencia con ellas.</p></div>
+          <div class="tip"><span class="label">Archivo</span><b>DOCX o PDF con texto</b><p class="muted">Nunca un PDF escaneado o una imagen. Nombre claro: “Nombre_Apellido_CV_Cargo.pdf”.</p></div>
+          <div class="tip"><span class="label">Datos personales</span><b>Lo justo</b><p class="muted">Nombre, ciudad, teléfono, correo y LinkedIn. Foto, RUT, estado civil o fecha de nacimiento no suman y pueden generar sesgos.</p></div>
+          <div class="tip"><span class="label">Extensión</span><b>Máximo 2 páginas</b><p class="muted">Es la regla fija del bot. Con poca experiencia, 1 página basta. Los cargos antiguos o poco relevantes se resumen en una línea.</p></div>
+          <div class="tip"><span class="label">Reclutador</span><b>Los primeros 6 segundos</b><p class="muted">Un titular con el cargo al que postulas y un resumen de 3 líneas con tus mejores pruebas deciden si siguen leyendo.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <details class="box privacy" id="privacidad">
+    <summary>Privacidad: qué pasa con tus datos</summary>
+    <ul>
+      <li>Tu CV y la vacante se procesan en tu navegador. Este sitio no tiene base de datos y no guarda tu CV.</li>
+      <li>Para reescribir tu CV, la página envía el texto a la IA Gemini de Google a través de un pequeño servidor en Google Apps Script, que no lo guarda.</li>
+      <li>Antes de enviarlo, la página reemplaza tu nombre, RUT, teléfono, correo, dirección, fecha de nacimiento y enlaces por marcas como ⟦NOMBRE⟧, y tu navegador vuelve a poner tus datos en el CV que recibes. Esto es automático: revisa que tu CV no tenga otros datos sensibles.</li>
+      <li>En el uso gratuito de Gemini, Google puede usar el texto enviado para mejorar sus productos, y personas de Google pueden revisarlo. Si prefieres no enviarlo, no marques la casilla y usa «Copiar instrucción para tu IA» con el chat de IA que tú elijas.</li>
+      <li>El borrador se guarda solo en este navegador para que no lo pierdas al recargar. El botón «Limpiar» lo borra.</li>
+    </ul>
+  </details>
+
+  <footer>El puntaje de calce es una estimación propia basada en palabras clave y formato: una palabra clave escrita distinto a como la pide el aviso cuenta la mitad. Cada ATS (Workday, Taleo, Buk, Laborum…) pondera distinto. Revisa siempre que todo lo escrito sea verdad. · <a href="#privacidad">Privacidad</a></footer>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+"use strict";
+/* ---------- Utilidades ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9+#]+/g, " ").trim();
+const words = (s) => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’.+#-]*/gu) || []).length;
+const store = {
+  get(k) { try { return localStorage.getItem("cvam:" + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("cvam:" + k, v); } catch {} },
+  del(k) { try { localStorage.removeItem("cvam:" + k); } catch {} },
+};
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+function setStatus(msg, kind = "", busy = false) {
+  const s = $("#status");
+  if (!msg) { s.className = "status"; s.textContent = ""; return; }
+  s.className = "status show " + kind;
+  s.replaceChildren();
+  if (busy) { const sp = document.createElement("span"); sp.className = "spin"; s.append(sp); }
+  s.append(document.createTextNode(msg));
+}
+function setStep(n) {
+  $$("#steps li").forEach((li) => {
+    const k = Number(li.dataset.step);
+    li.classList.toggle("on", k === n); li.classList.toggle("done", k < n);
+  });
+}
+
+/* ---------- Ejemplo (ficticio) ---------- */
+const SAMPLE_CV = `CAMILA ROJAS FUENTES
+Santiago, Chile · +56 9 8765 4321 · camila.rojas@correo.cl · linkedin.com/in/camilarojasf
+
+PERFIL
+Profesional del área de abastecimiento con 6 años de experiencia en compras y gestión de proveedores en empresas de retail y consumo masivo. Orientada a resultados y al trabajo en equipo.
+
+EXPERIENCIA
+Analista de Abastecimiento — Retail Sur S.A. (2021 – actual)
+- Encargada de las compras de insumos para 40 tiendas.
+- Negociación con proveedores nacionales.
+- Seguimiento de órdenes de compra en SAP.
+- Elaboración de reportes semanales en Excel.
+- Logré bajar costos de transporte en un 12% renegociando contratos.
+
+Asistente de Compras — Alimentos del Valle Ltda. (2018 – 2021)
+- Apoyo en cotizaciones y licitaciones.
+- Registro de facturas y control de stock.
+- Atención de proveedores.
+
+EDUCACIÓN
+Ingeniería Comercial — Universidad de Santiago de Chile (2017)
+Diplomado en Logística y Supply Chain — Pontificia Universidad Católica de Chile (2020)
+
+HABILIDADES
+Excel avanzado, SAP, negociación, trabajo en equipo, proactividad.
+
+IDIOMAS
+Inglés intermedio`;
+
+const SAMPLE_JOB_TITLE = "Analista de Compras Senior";
+const SAMPLE_JOB_COMPANY = "Distribuidora Andina";
+const SAMPLE_JOB = `Distribuidora Andina, empresa de distribución de productos de consumo masivo, busca Analista de Compras Senior para su casa matriz en Santiago.
+
+Funciones principales:
+- Gestionar el proceso de compras de punta a punta: cotización, negociación, adjudicación y seguimiento de órdenes de compra.
+- Desarrollar y evaluar proveedores (KPI de cumplimiento, calidad y plazos).
+- Liderar licitaciones y procesos de RFQ/RFP para categorías de alto impacto.
+- Analizar el gasto (spend analysis) e identificar oportunidades de ahorro.
+- Elaborar reportes y dashboards de gestión en Power BI.
+- Coordinarse con logística, finanzas y planificación de la demanda.
+
+Requisitos:
+- Título de Ingeniería Comercial, Ingeniería Industrial o carrera afín.
+- 5 años o más de experiencia en compras, abastecimiento o procurement.
+- Manejo de SAP MM (excluyente).
+- Excel avanzado (tablas dinámicas, BUSCARV).
+- Experiencia en negociación con proveedores nacionales e internacionales.
+- Inglés intermedio-avanzado.
+
+Deseable:
+- Conocimientos de Power BI.
+- Experiencia en importaciones (Incoterms).
+- Certificación en Supply Chain o Lean.
+
+Competencias: orientación a resultados, capacidad analítica, comunicación efectiva, trabajo colaborativo.`;
+
+/* ---------- Lectura local de palabras clave (sin IA) ---------- */
+// Términos de todo rubro. "a|b|c": variantes equivalentes (se muestra la que usa el aviso y las otras cuentan como sinónimos)
+const KNOWN = [
+  // Ofimática, datos y software de gestión
+  "Excel avanzado|Excel nivel avanzado", "Excel intermedio|Excel nivel intermedio", "Excel", "tablas dinámicas|pivot tables", "BUSCARV|buscar v|VLOOKUP", "BUSCARX|XLOOKUP", "macros", "VBA",
+  "Microsoft Office|MS Office|Office 365|Microsoft 365|paquete Office", "Word", "PowerPoint", "Outlook", "Google Workspace|G Suite", "Google Sheets",
+  "Power BI|PowerBI", "Tableau", "Looker Studio|Looker|Google Data Studio", "Qlik|Qlik Sense|QlikView", "SQL", "Python", "R Studio|RStudio", "análisis de datos", "bases de datos",
+  "SAP", "SAP MM", "SAP SD", "SAP FI", "SAP CO", "SAP PP", "SAP WM", "SAP HCM", "SAP S/4HANA|S/4HANA|S4HANA", "SuccessFactors|SAP SuccessFactors", "Oracle", "ERP", "CRM", "Salesforce", "HubSpot", "Zendesk",
+  "Softland", "Defontana", "Nubox", "Buk", "Talana", "Rex+", "Previred", "Workday",
+  "Jira", "Confluence", "Trello", "Asana", "MS Project|Microsoft Project", "AutoCAD", "Revit", "BIM", "SolidWorks", "Primavera P6", "Canva", "Figma", "Photoshop|Adobe Photoshop", "Illustrator|Adobe Illustrator", "InDesign|Adobe InDesign",
+  // Gestión y mejora
+  "KPI|KPIs|indicadores de gestión", "OKR|OKRs", "control de gestión", "presupuesto|presupuestos", "forecast", "reportes|reportería|informes de gestión", "dashboards|tableros de control", "gestión de proyectos", "PMP", "Scrum", "Agile|metodologías ágiles", "Kanban", "Lean", "Six Sigma",
+  "mejora continua", "Kaizen", "5S", "gestión del cambio", "planificación estratégica", "evaluación de proyectos", "licitaciones|licitaciones públicas|Mercado Público", "RFQ", "RFP",
+  // Compras, abastecimiento y logística
+  "compras", "abastecimiento", "procurement", "supply chain|cadena de suministro|cadena de abastecimiento", "logística", "gestión de proveedores", "desarrollo de proveedores", "proveedores", "negociación|negociación con proveedores", "órdenes de compra|OC", "cotizaciones",
+  "spend analysis|análisis de gasto", "ahorro|ahorros", "Incoterms", "importaciones", "exportaciones", "comercio exterior|COMEX", "aduanas|agente de aduanas", "inventario|inventarios", "control de stock|control de inventario", "planificación de la demanda", "S&OP", "MRP",
+  "bodega|bodegas|bodegaje|almacenaje", "WMS", "TMS", "picking", "packing", "despacho|despachos", "distribución", "última milla", "recepción de mercadería|recepción de mercaderías", "cross docking", "gestión de flota", "grúa horquilla|operador de grúa horquilla",
+  "licencia de conducir|licencia de conducir clase B|licencia clase B", "licencia profesional|licencia clase A2|licencia clase A4|licencia clase A5",
+  // Finanzas y contabilidad
+  "finanzas", "contabilidad", "análisis financiero", "estados financieros", "IFRS|NIIF", "auditoría|auditorías", "tributaria|tributario|impuestos", "IVA", "F29|formulario 29", "operación renta", "SII",
+  "conciliaciones bancarias|conciliación bancaria", "cuentas por pagar", "cuentas por cobrar", "cobranza", "tesorería", "flujo de caja", "facturación|facturación electrónica", "costos|control de costos|centros de costo", "activo fijo", "cierre contable|cierre mensual",
+  "rendiciones|rendición de gastos", "caja chica", "pago a proveedores", "análisis de crédito|evaluación crediticia|riesgo de crédito", "prevención de lavado de activos|lavado de activos|UAF", "compliance|cumplimiento normativo", "seguros", "siniestros", "gestión de inversiones|portafolio de inversiones",
+  // Personas y remuneraciones
+  "recursos humanos|RRHH|gestión de personas", "remuneraciones|nómina|payroll", "liquidaciones de sueldo|liquidaciones de remuneraciones|liquidaciones", "administración de personal", "finiquitos", "contratos de trabajo|contratos laborales", "anexos de contrato|anexos contractuales",
+  "licencias médicas", "caja de compensación|cajas de compensación|CCAF", "mutual de seguridad|mutualidad", "AFP", "Isapre|Isapres", "Fonasa", "cotizaciones previsionales|imposiciones", "horas extraordinarias|horas extras|horas extra",
+  "control de asistencia|marcaciones de asistencia|marcaciones", "reloj control", "turnos|sistema de turnos|turnos rotativos", "control de vacaciones|vacaciones y permisos|vacaciones", "ausentismo|control de ausentismo",
+  "documentación laboral|control de documentación laboral", "ADP|ADP Expert", "trazabilidad",
+  "legislación laboral|normativa laboral|Código del Trabajo|derecho laboral", "Ley Karin", "Ley 40 horas", "relaciones laborales", "clima laboral|clima organizacional", "capacitación|capacitaciones|SENCE", "detección de necesidades de capacitación|DNC",
+  "evaluación de desempeño|gestión del desempeño", "compensaciones|compensaciones y beneficios", "descripción de cargos|descriptores de cargo|perfiles de cargo", "reclutamiento", "selección|reclutamiento y selección", "entrevistas por competencias", "headhunting", "onboarding|inducción",
+  "desvinculaciones|desvinculación", "Dirección del Trabajo", "desarrollo organizacional", "cultura organizacional", "employer branding",
+  // Comercial, servicio y marketing
+  "ventas", "ventas B2B|B2B", "ventas B2C|B2C", "venta consultiva", "cartera de clientes|gestión de cartera", "prospección|prospección de clientes", "cierre de negocios|cierre de ventas", "metas comerciales|cumplimiento de metas", "KAM|key account manager|key account",
+  "retail", "trade marketing", "merchandising", "visual merchandising", "punto de venta|puntos de venta", "reposición", "manejo de caja|cuadratura de caja|arqueo de caja", "atención de público|atención al público|atención a público",
+  "atención al cliente", "servicio al cliente", "experiencia del cliente|customer experience", "customer success", "postventa", "fidelización|fidelización de clientes", "e-commerce|ecommerce|comercio electrónico", "marketplace", "canal tradicional", "canal moderno", "televenta|telemarketing",
+  "call center|contact center", "mesa de ayuda|help desk|service desk", "soporte técnico", "gestión de reclamos|reclamos", "NPS", "SLA",
+  "marketing digital", "marketing", "SEO", "SEM", "Google Analytics", "Google Ads", "Meta Ads|Facebook Ads", "redes sociales|RRSS", "community manager", "marketing de contenidos", "branding", "email marketing|mailing", "copywriting", "diseño gráfico",
+  "investigación de mercado|estudios de mercado", "comunicación interna|comunicaciones internas", "relaciones públicas", "producción de eventos|organización de eventos",
+  // Operaciones, mantenimiento, seguridad, minería y construcción
+  "mantenimiento|mantención", "mantenimiento preventivo|mantención preventiva", "mantenimiento correctivo|mantención correctiva", "mantenimiento predictivo", "plan de mantenimiento|planificación de mantenimiento",
+  "control de calidad|aseguramiento de calidad|gestión de calidad", "ISO 9001", "ISO 14001", "ISO 45001", "OHSAS 18001", "prevención de riesgos", "seguridad y salud en el trabajo|seguridad y salud ocupacional|SST|SSO", "matriz de riesgos|matriz IPER|IPER",
+  "investigación de accidentes", "plan de emergencia", "DS 594|decreto 594", "Ley 16.744", "medio ambiente", "minería", "faena|faenas", "equipos pesados|maquinaria pesada", "planificación de la producción|control de producción", "lean manufacturing", "TPM",
+  "PLC", "SCADA", "instrumentación", "electricidad", "hidráulica", "neumática", "soldadura", "lectura de planos|interpretación de planos", "obras civiles", "construcción", "topografía", "cubicación|cubicaciones", "inspección técnica de obras|ITO", "presupuestos de obra",
+  // Salud
+  "enfermería", "TENS|técnico en enfermería|técnico de nivel superior en enfermería", "atención de pacientes|atención clínica", "ficha clínica|registro clínico", "IAAS", "RCP|reanimación cardiopulmonar", "BLS|soporte vital básico", "ACLS", "Superintendencia de Salud",
+  "servicio de urgencia|urgencias", "pabellón", "UCI|UPC|cuidados intensivos", "toma de muestras", "farmacia", "administración de medicamentos", "curaciones", "atención primaria|APS", "CESFAM", "MINSAL", "GES|AUGE", "esterilización", "acreditación",
+  // Educación
+  "docencia", "planificación de clases|planificaciones", "evaluación de aprendizajes|evaluación educativa", "bases curriculares|currículum nacional", "MINEDUC", "programa de integración escolar", "necesidades educativas especiales|NEE", "convivencia escolar",
+  "educación diferencial", "educación parvularia", "metodologías activas", "Google Classroom", "Moodle", "e-learning|elearning", "diseño instruccional", "tutorías|tutoría",
+  // Tecnología
+  "AWS", "Azure", "GCP|Google Cloud", "Docker", "Kubernetes", "Java", "JavaScript", "TypeScript", "React", "Angular", "Vue|Vue.js", "Node.js|NodeJS", ".NET|dotnet", "C#", "PHP", "Laravel", "Django", "HTML", "CSS", "API REST|APIs REST|REST API", "microservicios",
+  "CI/CD", "DevOps", "Git", "GitHub", "Linux", "Windows Server", "redes y comunicaciones|networking", "Cisco", "ciberseguridad|seguridad de la información", "ITIL", "Active Directory", "soporte TI|soporte computacional|soporte a usuarios", "testing|QA", "Selenium", "Cypress", "Postman",
+  "machine learning|aprendizaje automático", "inteligencia artificial", "ETL", "data warehouse", "big data", "Spark", "Databricks", "Snowflake", "MongoDB", "PostgreSQL|Postgres", "MySQL", "Power Apps", "Power Automate", "Power Platform",
+  // Legal, alimentos y otros requisitos frecuentes
+  "litigios", "redacción de contratos", "due diligence", "propiedad intelectual", "derecho corporativo", "protección de datos", "manipulación de alimentos", "HACCP", "buenas prácticas de manufactura|BPM",
+  "disponibilidad inmediata", "disponibilidad para viajar", "trabajo en terreno",
+  // Idiomas
+  "inglés", "inglés intermedio", "inglés avanzado", "inglés técnico", "portugués", "francés", "alemán", "mandarín|chino mandarín",
+  // Formación
+  "ingeniería comercial", "ingeniería industrial", "ingeniería civil industrial", "ingeniería civil", "ingeniería en informática|ingeniería informática|ingeniería en computación", "ingeniería en administración", "ingeniería en ejecución", "ingeniería mecánica", "ingeniería eléctrica", "ingeniería en minas",
+  "ingeniería en prevención de riesgos", "ingeniería en logística", "ingeniería en comercio exterior", "administración de empresas", "contador auditor", "contador general", "técnico en administración", "técnico en recursos humanos|técnico en RRHH", "técnico en logística", "técnico en contabilidad|técnico contable",
+  "psicología", "trabajo social", "título de abogado|abogado", "periodismo", "publicidad", "pedagogía", "kinesiología", "nutrición", "química y farmacia", "construcción civil", "arquitectura", "diplomado", "magíster|magister|MBA",
+];
+const SOFT_KNOWN = [
+  "liderazgo", "trabajo en equipo", "trabajo colaborativo", "comunicación efectiva|habilidades comunicacionales|habilidades de comunicación|buena comunicación", "orientación a resultados|orientación al logro",
+  "capacidad analítica|capacidad de análisis|pensamiento analítico", "resolución de problemas", "proactividad|proactivo|proactiva", "orientación al cliente|orientación al servicio|vocación de servicio", "trabajo bajo presión",
+  "adaptabilidad|adaptación al cambio|capacidad de adaptación", "planificación y organización|capacidad de organización", "atención al detalle|orientación al detalle|minuciosidad", "autonomía", "pensamiento crítico", "empatía", "iniciativa",
+  "tolerancia a la frustración", "relaciones interpersonales", "toma de decisiones", "gestión del tiempo|manejo del tiempo", "creatividad", "probidad", "confidencialidad|manejo de información confidencial|manejo confidencial de información",
+];
+const KW = [...KNOWN.map((s) => [s, false]), ...SOFT_KNOWN.map((s) => [s, true])].map(([s, soft]) => {
+  const v = s.split("|").map((t) => ({ t: t.trim(), n: norm(t) })).filter((x) => x.n);
+  return { id: v[0].n, v, soft };
+});
+const SECTION_RE = [
+  [/^(requisitos|requerimientos|requerimos|se requiere|exigimos|excluyente|indispensable|qu[eé] buscamos|qu[eé] necesitas|lo que necesitas|perfil( del cargo| requerido| del candidato| buscado)?|buscamos)/i, "req"],
+  [/^(deseables?|valoraremos|valoramos|valorable|se valorar[aá]|plus|nice to have|ser[aá] un plus|suma(r[aá])? puntos)/i, "nice"],
+  [/^(funciones|responsabilidades|tus responsabilidades|tareas|tus desaf[ií]os|qu[eé] har[aá]s|principales funciones|descripci[oó]n del cargo|objetivo del cargo|misi[oó]n del cargo)/i, "fun"],
+  [/^(competencias|habilidades blandas|habilidades)/i, "soft"],
+  [/^(beneficios|ofrecemos|te ofrecemos|qu[eé] (te )?ofrecemos|lo que ofrecemos|condiciones( del cargo| laborales| contractuales)?\s*:?\s*$)/i, "ben"],
+];
+function localKeywords(job, title) {
+  const found = new Map(), rank = { req: 3, plus: 2, nice: 1 };
+  let sec = "fun";
+  for (const raw of String(job).split(/\n+/)) {
+    const line = raw.replace(/^[\s\-•*·]+/, "");
+    // "Requisitos:" abre una sección; "Deseable experiencia en …" solo marca esa línea
+    let ls = null;
+    for (const [re, s] of SECTION_RE) if (re.test(line)) ls = s;
+    const header = ls && (line.split(/\s+/).length <= 5 || /:\s*$/.test(line));
+    if (header) sec = ls;
+    const cur = header || !ls || ls === "fun" || ls === "soft" ? sec : ls;
+    if (cur === "ben") continue; // lo que ofrece la empresa no es un requisito
+    const nl = " " + norm(line) + " ";
+    const strong = /excluyente|indispensable|obligatori/i.test(line);
+    const imp = strong ? "req" : cur === "nice" ? "nice" : cur === "req" ? "req" : "plus";
+    for (const k of KW) {
+      let hit = null;
+      for (const v of k.v) if (nl.includes(" " + v.n + " ") && (!hit || v.n.length > hit.n.length)) hit = v;
+      if (!hit) continue;
+      const prev = found.get(k.id);
+      if (!prev || rank[imp] > rank[prev.imp]) found.set(k.id, { term: hit.t, aliases: k.v.filter((v) => v !== hit).map((v) => v.t), cat: k.soft ? "soft" : "hard", imp });
+    }
+  }
+  // Un término contenido en otro más específico sobra ("Excel" si está "Excel avanzado"); el específico hereda la prioridad mayor
+  const all = [...found.entries()];
+  for (const [id, k] of all) {
+    const n = " " + norm(k.term) + " ";
+    const big = all.find(([id2, k2]) => id2 !== id && found.has(id2) && (" " + norm(k2.term) + " ").includes(n));
+    if (big) { if (rank[k.imp] > rank[big[1].imp]) big[1].imp = k.imp; found.delete(id); }
+  }
+  const list = [...found.values()];
+  // El cargo: si trae varias partes ("Analista Contable / Tesorería"), cada parte cuenta; se ignoran calificativos ("(Reemplazo)", "- Santiago")
+  const inKW = (n) => KW.some((k) => k.v.some((v) => v.n === n));
+  const parts = String(title || "").replace(/\([^)]*\)/g, " ").replace(/([a-záéíóúñ])\/(a|as|o|os)\b/gi, "$1").split(/\s*(?:\/|\||\s[-–—]\s)\s*/).map((s) => s.trim()).filter((s) => norm(s).length > 2)
+    .filter((s, i) => i === 0 || s.split(/\s+/).length > 1 || inKW(norm(s)));
+  for (const p of parts.reverse()) {
+    const n = norm(p), i = list.findIndex((x) => norm(x.term) === n);
+    if (i >= 0) list.splice(i, 1);
+    list.unshift({ term: p, aliases: [], cat: "title", imp: "req" });
+  }
+  return list.map(withWeight);
+}
+function withWeight(k) {
+  const base = { req: 3, plus: 2, nice: 1 }[k.imp] ?? 2;
+  return { ...k, w: k.cat === "soft" ? Math.min(base, 1) : base };
+}
+function hasTerm(normText, kw) {
+  const t = " " + normText + " ";
+  for (const v of [kw.term, ...(kw.aliases || [])]) {
+    const n = norm(v);
+    if (!n) continue;
+    if (t.includes(" " + n + " ") || t.includes(" " + n + "s ") || t.includes(" " + n + "es ")) return true;
+  }
+  return false;
+}
+// Igual salvo singular/plural de alguna palabra ("caja de compensación" = "cajas de compensación")
+function samePhrase(a, b) {
+  const x = norm(a).split(" "), y = norm(b).split(" ");
+  return x.length === y.length && x.every((w, i) => w === y[i] || w + "s" === y[i] || y[i] + "s" === w || w + "es" === y[i] || y[i] + "es" === w);
+}
+// ¿a es un trozo más corto del término t? ("anexos" dentro de "anexos contractuales")
+function subPhrase(a, t) {
+  const x = norm(a).split(" "), y = norm(t).split(" ");
+  for (let i = 0; i + x.length <= y.length; i++) if (samePhrase(x.join(" "), y.slice(i, i + x.length).join(" "))) return true;
+  return false;
+}
+function keywordScore(text, kws) {
+  // Escrita como en el aviso vale completa; con otra escritura (sinónimo, forma más corta), la mitad: muchos ATS y reclutadores buscan el texto literal.
+  // Cuentan como literales el término, su singular/plural y las variantes que el propio aviso también usa (ej.: sigla y forma larga).
+  const n = norm(text), jn = norm(inp().job); let tot = 0, got = 0;
+  for (const k of kws) {
+    tot += k.w;
+    const lit = (k.aliases || []).filter((a) => samePhrase(a, k.term) || (!subPhrase(a, k.term) && hasTerm(jn, { term: a })));
+    if (hasTerm(n, { term: k.term, aliases: lit })) got += k.w; else if (hasTerm(n, k)) got += k.w / 2;
+  }
+  return tot ? got / tot : 0;
+}
+
+/* ---------- Revisión de formato ---------- */
+function formatChecks(cv, jobTitle, gen) {
+  const out = [];
+  const n = " " + norm(cv) + " ";
+  const w = words(cv);
+  const add = (lvl, text) => out.push({ lvl, text });
+  const email = /[\w.+-]+@[\w-]+\.[\w.-]+/.test(cv), phone = /(\+?\d[\d\s().-]{7,}\d)/.test(cv), li = /linkedin\.com\/in\//i.test(cv);
+  if (email && phone) add(li ? "ok" : "warn", li ? "Datos de contacto completos (correo, teléfono y LinkedIn)." : "Tiene correo y teléfono. Agrega tu URL de LinkedIn.");
+  else add("bad", "Faltan datos de contacto: " + [!email && "correo", !phone && "teléfono"].filter(Boolean).join(" y ") + ".");
+  const secs = [["experiencia", /experiencia|trayectoria|work experience|experience/], ["educación", /educacion|formacion|estudios|education/], ["habilidades", /habilidades|competencias|conocimientos|skills|herramientas/]];
+  const miss = secs.filter(([, re]) => !re.test(n)).map(([s]) => s);
+  add(miss.length ? "bad" : "ok", miss.length ? "No encuentro encabezados estándar de: " + miss.join(", ") + "." : "Encabezados estándar presentes (experiencia, educación, habilidades).");
+  if (/resumen|perfil|summary|acerca de/.test(n)) add("ok", "Tiene resumen o perfil profesional.");
+  else add("warn", "Agrega un resumen de 3 líneas al inicio con el cargo al que postulas.");
+  if (w < 180) add("warn", `Muy breve (${w} palabras). Un CV competitivo suele tener entre 350 y 800.`);
+  else if (w > 1100) add("warn", `Extenso (${w} palabras). Apunta a 1–2 páginas, unas 350–800 palabras.`);
+  else add("ok", `Extensión adecuada (${w} palabras).`);
+  const lines = cv.split(/\n/).filter((l) => /^\s*[-•*·▪●]/.test(l));
+  const quant = lines.filter((l) => /\d/.test(l) && /(%|\$|\d{2,}|millones|mm|clp|usd|tiendas|personas|clientes|proyectos)/i.test(l)).length;
+  if (quant >= 3) add("ok", `${quant} logros con cifras. Los números dan credibilidad.`);
+  else add("warn", `Solo ${quant} ${quant === 1 ? "logro tiene" : "logros tienen"} cifras. Cuantifica resultados (%, montos, volumen).`);
+  if (jobTitle && jobTitle.trim()) {
+    const tt = norm(jobTitle).split(" ").filter((x) => x.length > 3);
+    const hit = tt.filter((x) => n.includes(" " + x + " ")).length;
+    add(hit / Math.max(1, tt.length) >= 0.6 ? "ok" : "warn", hit / Math.max(1, tt.length) >= 0.6 ? "El cargo de la vacante aparece en tu CV." : `El cargo “${jobTitle.trim()}” no aparece tal cual. Si lo has ejercido, úsalo en tu titular; si no, usa las palabras del área que pide la vacante.`);
+  }
+  const months = (cv.match(/\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|jan|apr|aug|dec)[a-z]*\.?\s*(de\s*)?\d{4}|\b\d{1,2}\/\d{4}/gi) || []).length;
+  const years = (cv.match(/\b(19|20)\d{2}\b/g) || []).length;
+  if (years && months < 2) add("warn", "Fechas solo con año. Usa mes y año (ej.: 03/2021 – 06/2024).");
+  else if (years) add("ok", "Fechas con mes y año.");
+  if (/\brut\b|estado civil|fecha de nacimiento|\bedad\b|nacionalidad|\bsoltera?\b|\bcasad[oa]\b/i.test(cv)) add("warn", "Incluye datos personales (RUT, edad, estado civil…) que no suman y pueden generar sesgo.");
+  // El CV que arma el bot es de una columna por diseño (los " | " del titular o las fechas no son tablas)
+  const tabular = cv.split(/\n/).filter((l) => /\t\S.*\t\S/.test(l) || (l.match(/\s\|\s/g) || []).length >= 3).length;
+  if (!gen && tabular >= 3) add("warn", "Parece haber tablas o columnas. Los ATS las leen mal; usa una sola columna.");
+  return out;
+}
+function formatScore(checks) {
+  if (!checks.length) return 0;
+  return checks.reduce((a, c) => a + (c.lvl === "ok" ? 1 : c.lvl === "warn" ? 0.5 : 0), 0) / checks.length;
+}
+function atsScore(cv, kws, jobTitle, gen) {
+  const k = keywordScore(cv, kws), f = formatScore(formatChecks(cv, jobTitle, gen));
+  return Math.round((k * 0.75 + f * 0.25) * 100);
+}
+/* ---------- Estado ---------- */
+const S = { kws: null, kwsSrc: "local", analysis: null, cv: null, afterText: "", changes: [], questions: [], pitch: [],
+  letter: "", chat: [], editing: false, sample: null, downloads: null, ctl: null, busy: false };
+const inp = () => ({ cv: $("#cvText").value.trim(), job: $("#jobText").value.trim(), title: $("#jobTitle").value.trim(), company: $("#jobCompany").value.trim() });
+
+/* ---------- Panel lateral ---------- */
+const lvl = (v) => (v >= 75 ? "lvl-ok" : v >= 50 ? "lvl-warn" : "lvl-bad");
+function paintScore(id, bar, v) {
+  const el = $(id), b = $(bar);
+  if (v == null) { el.textContent = "–"; el.className = "num"; b.style.width = "0"; b.className = ""; return; }
+  el.replaceChildren(document.createTextNode(String(v)), Object.assign(document.createElement("small"), { textContent: "/100" }));
+  el.className = "num " + lvl(v); b.style.width = v + "%"; b.className = lvl(v);
+}
+function renderSide() {
+  const { cv, job, title } = inp();
+  $("#cvCount").textContent = cv ? words(cv) + " palabras" : "";
+  $("#jobCount").textContent = job ? words(job) + " palabras" : "";
+  const kws = S.kws || localKeywords(job, title);
+  const before = cv && kws.length ? atsScore(cv, kws, title) : null;
+  const after = S.afterText && kws.length ? atsScore(S.afterText, kws, title, true) : null;
+  paintScore("#sBefore", "#bBefore", before); paintScore("#sAfter", "#bAfter", after);
+  const d = $("#sDelta");
+  if (before != null && after != null) { d.hidden = false; d.textContent = (after - before >= 0 ? "+" : "") + (after - before) + " puntos al adaptar"; } else d.hidden = true;
+  $("#scoreSrc").textContent = S.kwsSrc === "ai" ? "Claves leídas por la IA" : "Lectura local";
+  // Chips
+  const nb = norm(cv), na = S.afterText ? norm(S.afterText) : "";
+  const rank = { req: 0, plus: 1, nice: 2 };
+  const sorted = [...kws].sort((a, b) => rank[a.imp] - rank[b.imp] || b.w - a.w);
+  const box = $("#kwChips"); box.replaceChildren();
+  // Antes de adaptar: verde = en tu CV. Después: el color dice si está en el CV adaptado (que es el que se envía)
+  let ok = 0; const missReq = [], lost = [];
+  for (const k of sorted) {
+    const inB = hasTerm(nb, k), inA = !!na && hasTerm(na, k);
+    const st = !na ? (inB ? "ok" : "miss") : inA ? (inB ? "ok" : "add") : inB ? "lost" : "miss";
+    const c = document.createElement("span");
+    c.className = "chip " + st;
+    c.append(document.createTextNode(k.term));
+    const w = document.createElement("span"); w.className = "w"; w.textContent = k.imp === "req" ? "req." : k.imp === "nice" ? "des." : "";
+    if (w.textContent) c.append(w);
+    c.title = (st === "lost" ? "Estaba en tu CV original y se perdió al adaptarlo · " : "") + (k.imp === "req" ? "Requisito" : k.imp === "nice" ? "Deseable" : "Función / contexto") + (k.aliases?.length ? " · equivalentes: " + k.aliases.join(", ") : "");
+    box.append(c);
+    if (st === "lost") lost.push(k.term);
+    // El cargo de la vacante no es un requisito que falte: tiene su propio aviso en la revisión de formato
+    if (na ? inA : inB) ok++; else if (k.imp === "req" && k.cat !== "title" && st !== "lost") missReq.push(k.term);
+  }
+  $("#kwCount").textContent = kws.length ? `${ok}/${kws.length} ${na ? "en el CV adaptado" : "cubiertas"}` : "";
+  $("#lgLost").hidden = !lost.length;
+  // Veredicto
+  const v = $("#verdict");
+  if (!cv || !job) v.textContent = "Pega tu CV y la vacante para ver el calce.";
+  else if (after != null) {
+    const parts = [`El CV adaptado sube a ${after}.`];
+    if (lost.length) parts.push(`Ojo: se perdieron palabras clave que tu CV original sí tenía: ${lost.slice(0, 5).join(", ")}.`);
+    if (missReq.length) parts.push(`Faltan requisitos que tu CV no respalda: ${missReq.slice(0, 4).join(", ")}. Si los tienes, respóndelo en Preguntas.`);
+    if (!lost.length && !missReq.length) parts.push("Cubre todos los requisitos detectados. Revisa los marcadores [ ] antes de enviarlo.");
+    v.textContent = parts.join(" ");
+    if (lost.length && S.sample) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn sm"; b.textContent = "Recuperarlas";
+      b.addEventListener("click", () => refine(`Recupera estas palabras clave de la vacante, que estaban en mi CV original y se perdieron al adaptarlo: ${lost.join(", ")}. Inclúyelas con su escritura exacta donde mi experiencia las respalde, sin inventar nada y sin pasar el límite de páginas.`));
+      v.append(document.createElement("br"), b);
+    }
+  }
+  else v.textContent = before >= 75 ? "Buen calce de partida. Adaptarlo afina el lenguaje y el orden." : before >= 50 ? "Calce medio: un ATS podría dejarte bajo el corte. Adaptarlo debería subir el puntaje." : "Calce bajo: es probable que el ATS te filtre. Adapta el CV y responde las preguntas.";
+  // Formato
+  const fc = formatChecks(S.afterText || cv, title, !!S.afterText);
+  $("#fmtChecks").previousElementSibling.textContent = "Revisión de formato · " + (S.afterText ? "CV adaptado" : "CV original");
+  const ul = $("#fmtChecks"); ul.replaceChildren();
+  for (const c of fc) {
+    const li = document.createElement("li"); li.className = c.lvl;
+    const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = c.lvl === "ok" ? "✓" : c.lvl === "warn" ? "!" : "×";
+    const tx = document.createElement("span"); tx.textContent = c.text;
+    li.append(ic, tx); ul.append(li);
+  }
+}
+
+/* ---------- Archivos ---------- */
+async function readFile(file) {
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".pdf")) {
+    if (!window.pdfjsLib) throw new Error("No se pudo cargar el lector de PDF.");
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    let out = "";
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const tc = await (await pdf.getPage(p)).getTextContent();
+      for (const it of tc.items) out += it.str + (it.hasEOL ? "\n" : " ");
+      out += "\n";
+    }
+    return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/ {2,}/g, " ").trim();
+  }
+  if (name.endsWith(".docx")) {
+    if (!window.mammoth) throw new Error("No se pudo cargar el lector de Word.");
+    const r = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+    return r.value.replace(/\n{3,}/g, "\n\n").trim();
+  }
+  if (name.endsWith(".doc")) throw new Error("Los .doc antiguos no se pueden leer aquí. Guárdalo como .docx o PDF.");
+  return (await file.text()).trim();
+}
+async function loadFile(file) {
+  if (!file) return;
+  setStatus("Leyendo " + file.name + "…", "", true);
+  try {
+    const text = await readFile(file);
+    if (words(text) < 40) {
+      setStatus("Casi no hay texto en " + file.name + ". Si es un PDF escaneado o una imagen, ningún ATS podrá leerlo: usa un PDF con texto seleccionable o pega el contenido.", "warn");
+      if (!text) return;
+    } else setStatus("");
+    $("#cvText").value = text; $("#cvTag").textContent = "Tu archivo"; markUserData();
+    resetResults(); renderSide(); saveDraft();
+    toast("CV cargado: " + words(text) + " palabras. Revisa que el texto se vea completo.");
+  } catch (e) { setStatus(e.message || "No pude leer el archivo.", "err"); }
+}
+
+/* ---------- IA: Gemini a través de un servidor en Google Apps Script ---------- */
+const API_URL = String((window.CV_CONFIG && window.CV_CONFIG.apiUrl) || "").trim();
+const apiOK = (u) => /^https:\/\/\S+$/i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(u);
+function initAI() {
+  S.sample = apiOK(API_URL) ? makeSampler() : null;
+  S.aiChecked = true; applyAIState();
+}
+const consentOK = () => $("#optConsent").checked;
+function aiError(code) { const e = new Error(code); e.code = code; return e; }
+/* Una llamada a la IA: oculta los datos personales, envía la instrucción y repone los datos en la respuesta */
+async function callAI(task, prompt, opts = {}) {
+  if (!S.sample) throw aiError(S.aiOff || "not_configured");
+  if (!consentOK()) throw aiError("no_consent");
+  const toks = piiTokens(findPII(inp().cv));
+  const body = JSON.stringify({ task, tier: opts.modelTier === "complex" ? "best" : "normal", prompt: hidePII(prompt, toks) });
+  let out;
+  for (let attempt = 0; ; attempt++) {
+    try { out = await postAI(body, opts.signal); break; }
+    catch (e) {
+      // Un reintento automático ante fallas momentáneas de la IA o de la conexión
+      if (attempt === 0 && (e.code === "server_error" || e.code === "network") && !opts.signal?.aborted) { await new Promise((r) => setTimeout(r, 2500)); continue; }
+      throw e;
+    }
+  }
+  return task === "json" ? keepContact(showPII(out.data, toks), toks) : showPII(String(out.text || ""), toks);
+}
+async function postAI(body, signal) {
+  let res, out;
+  try {
+    // text/plain evita la consulta previa de CORS, que Apps Script no responde
+    res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "follow", signal });
+  } catch (e) {
+    throw aiError(signal?.aborted || e?.name === "AbortError" ? "cancelled" : "network");
+  }
+  try { out = await res.json(); } catch { throw aiError(signal?.aborted ? "cancelled" : "server_error"); }
+  if (signal?.aborted) throw aiError("cancelled");
+  if (!out || out.ok !== true) {
+    if (out?.detail) console.warn("IA:", out.code, out.status || "", out.detail); // diagnóstico para quien administra el sitio
+    throw aiError(String(out?.code || "server_error"));
+  }
+  return out;
+}
+/* Red de seguridad: el CV adaptado nunca pierde el nombre, el teléfono, el correo ni el LinkedIn del original
+   (salvo en los ajustes del chat, que traen "reply" y pueden pedir quitarlos) */
+function keepContact(r, toks) {
+  if (!r || typeof r !== "object" || !Array.isArray(r.contact) || r.reply !== undefined) return r;
+  const has = (v) => r.contact.some((c) => String(c).includes(v));
+  for (const t of toks) {
+    if ((t.type === "phone" || t.type === "email" || (t.type === "link" && /linkedin/i.test(t.value))) && !has(t.value)) r.contact.push(t.value);
+  }
+  const nm = toks.find((t) => t.type === "name");
+  if (nm && (!String(r.name || "").trim() || /⟦/.test(r.name))) r.name = nm.value;
+  return r;
+}
+/* Misma forma que usa el resto del bot: sample(prompt) devuelve {text} y sample.json(prompt) devuelve el objeto */
+function makeSampler() {
+  const s = async (prompt, opts = {}) => { const text = await callAI("text", prompt, opts); opts.onText?.({ text }); return { text }; };
+  s.json = (prompt, opts = {}) => callAI("json", prompt, opts);
+  return s;
+}
+const ERR = {
+  not_configured: "La IA no está conectada en este sitio. Usa «Copiar instrucción para tu IA».",
+  daily_limit: "La IA gratuita llegó a su límite de hoy. Vuelve mañana o usa «Copiar instrucción para tu IA».",
+  rate_limited: "Hay mucha gente usando la IA en este momento. Espera un minuto e intenta de nuevo.",
+  no_consent: "Para usar la IA, marca la casilla de privacidad que está bajo el botón «Adaptar mi CV».",
+  refused: "La IA no pudo procesar este contenido. Revisa el texto e intenta otra vez.",
+  invalid_json: "La respuesta llegó incompleta. Presiona de nuevo para reintentar.",
+  empty_completion: "La respuesta llegó vacía. Intenta de nuevo.",
+  prompt_too_large: "El texto es demasiado largo. Acorta el CV o la vacante.",
+  bad_request: "No se pudo procesar la solicitud. Recarga la página e intenta de nuevo.",
+  server_error: "La IA tuvo un problema. Intenta de nuevo en unos minutos.",
+  network: "No hay conexión con la IA. Revisa tu internet e intenta de nuevo.",
+  cancelled: "Detenido.",
+};
+function errMsg(e) { noteAIError(e); return ERR[e?.code] || "Hubo un problema de conexión con la IA. Intenta de nuevo."; }
+/* Sin IA (no conectada o sin cuota del día): el bot pasa al modo de copiar la instrucción */
+const AI_OFF = ["not_configured", "daily_limit"];
+function noteAIError(e) {
+  if (e?.code === "no_consent") { const c = $("#optConsent"); c.focus(); c.closest("label")?.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  if (AI_OFF.includes(e?.code) && S.sample) { S.sample = null; S.aiOff = e.code; applyAIState(); }
+}
+const runLabel = () => (!S.sample ? "Copiar instrucción para tu IA" : S.cv ? "Volver a adaptar" : "Adaptar mi CV");
+const BASIC = "Igual puedes usar el diagnóstico ATS de abajo, y el botón «Copiar instrucción para tu IA» deja tu CV y la vacante listos para pegar en el chat de IA que prefieras (ChatGPT, Gemini, Copilot o Claude).";
+function applyAIState() {
+  const n = $("#aiNotice"), off = !S.sample;
+  n.hidden = !(off && S.aiChecked);
+  if (!S.busy) $("#btnRun").textContent = runLabel();
+  $("#btnRun").title = off ? "Copia una instrucción con tu CV y la vacante para pegarla en un chat de IA." : "";
+  $("#btnCopyPrompt").hidden = off; // sin IA, el botón principal ya copia la instrucción
+  if (n.hidden) return;
+  const [title, text] = S.aiOff === "daily_limit"
+    ? ["La IA gratuita llegó a su límite de hoy", "Vuelve a intentarlo mañana. " + BASIC]
+    : ["La IA no está conectada en este sitio", "Quien administra el sitio aún no conectó la IA. " + BASIC];
+  $("#aiNoticeTitle").textContent = title; $("#aiNoticeText").textContent = text;
+}
+/* ---------- Datos personales: se ocultan antes de enviar el texto a la IA y se reponen al volver ---------- */
+const PII_LABEL = { name: "NOMBRE", phone: "TELÉFONO", email: "CORREO", rut: "RUT", link: "ENLACE", addr: "DIRECCIÓN", birth: "FECHA DE NACIMIENTO" };
+function findName(text) {
+  const lines = text.split(/\n/).map((l) => l.trim()).filter(Boolean).slice(0, 8);
+  for (const l of lines) { const m = l.match(/^nombre(?:\s+completo)?\s*[:.]\s*(.+)$/i); if (m) return m[1].trim(); }
+  const skip = /curr[ií]cul|vitae|\bcv\b|hoja de vida|resumen|perfil|datos personales|objetivo|experiencia|educaci[oó]n|contacto|antecedentes/i;
+  for (const l of lines) {
+    if (skip.test(l) || /[\d@:|•·/,]/.test(l)) continue;
+    const w = l.split(/\s+/);
+    if (w.length >= 2 && w.length <= 6 && w.every((x) => /^\p{Lu}[\p{L}'’.-]*$/u.test(x) || /^(de|del|la|las|los|y|da|van|von)$/i.test(x))) return l;
+  }
+  return "";
+}
+function findPII(cv) {
+  const text = String(cv || ""), found = [];
+  const add = (type, v) => { v = String(v || "").trim().replace(/[.,;]+$/, ""); if (v.length >= 4 && !found.some((f) => f.value === v)) found.push({ type, value: v }); };
+  (text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []).forEach((v) => add("email", v));
+  (text.match(/\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/g) || []).forEach((v) => add("rut", v));
+  (text.match(/(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com|github\.com|behance\.net)\/[^\s,;)]+|https?:\/\/[^\s,;)]+/gi) || []).forEach((v) => add("link", v));
+  (text.match(/\+\d[\d\s().-]{7,}\d/g) || []).forEach((v) => add("phone", v));
+  (text.match(/(?<![\d/])9[\s.-]?\d{4}[\s.-]?\d{4}(?![\d/])/g) || []).forEach((v) => add("phone", v));
+  for (const line of text.split(/\n/)) {
+    const t = line.match(/^\s*(?:tel[eé]fono|tel\.?|celular|cel\.?|fono|m[oó]vil|whatsapp)\s*[:.]?\s*(.+)$/i);
+    if (t) { const v = t[1].match(/\+?\d[\d\s().-]{6,}\d/); if (v) add("phone", v[0]); }
+    const b = line.match(/^\s*(?:fecha de nacimiento|nacimiento|f\.\s*nac\.?)\s*[:.]?\s*(.+)$/i);
+    if (b) add("birth", b[1]);
+    const a = line.match(/^\s*(?:direcci[oó]n|domicilio)(?:\s+particular)?\s*[:.]?\s*(.+)$/i);
+    if (a) { const street = a[1].split(",")[0].trim(); if (/\d/.test(street)) add("addr", street); }
+  }
+  const name = findName(text); if (name) add("name", name);
+  return found;
+}
+function piiTokens(found) {
+  const n = {};
+  return found
+    .filter((f) => !found.some((g) => g !== f && g.type === f.type && g.value.length > f.value.length && g.value.includes(f.value)))
+    .map((f) => { n[f.type] = (n[f.type] || 0) + 1; return { ...f, token: "⟦" + PII_LABEL[f.type] + (n[f.type] > 1 ? " " + n[f.type] : "") + "⟧" }; });
+}
+function hidePII(text, toks) {
+  let out = String(text);
+  for (const t of [...toks].sort((a, b) => b.value.length - a.value.length)) out = out.split(t.value).join(t.token);
+  return out;
+}
+function showPII(v, toks) {
+  if (typeof v === "string") {
+    return v.replace(/[⟦\[]\s*([A-Za-zÁÉÍÓÚÑáéíóúñ ]+?)(?:\s+(\d+))?\s*[⟧\]]/g, (m, label, num) => {
+      const t = toks.find((x) => x.token === "⟦" + label.trim().toUpperCase() + (num ? " " + num : "") + "⟧");
+      return t ? t.value : m;
+    });
+  }
+  if (Array.isArray(v)) return v.map((x) => showPII(x, toks));
+  if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = showPII(v[k], toks); return o; }
+  return v;
+}
+const clip = (s, n = 24000) => (s.length > n ? s.slice(0, n) + "\n[…texto recortado…]" : s);
+const MAX_PAGES = 2; // regla fija: el CV adaptado nunca supera 2 páginas A4
+const pageTarget = () => ($("#optLen").value === "1" ? 1 : MAX_PAGES);
+function opts() {
+  const lang = $("#optLang").value, p = pageTarget();
+  return {
+    lang: lang === "en" ? "inglés" : lang === "auto" ? "el mismo idioma en que está escrita la vacante" : "español",
+    len: p === 1 ? "1 página A4 (unas 340 a 400 palabras en total)"
+      : "como máximo 2 páginas A4. Decide según lo relevante para esta vacante: si cabe en 1 página, entrega 1 página completa (unas 340 a 400 palabras en total); si no cabe, usa 2 páginas bien aprovechadas (unas 600 a 760 palabras). No quedes entre 420 y 580 palabras: eso deja una segunda página casi vacía, que se ve descuidada",
+    pages: p, tone: $("#optTone").value, best: $("#optBest").checked,
+  };
+}
+const today = () => new Date().toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+const RECRUITER = `Piensas como un reclutador senior con 15 años contratando en Latinoamérica y como experto en sistemas ATS (Workday, Taleo, SuccessFactors, Buk, Laborum, LinkedIn Recruiter). Tu meta es que este candidato consiga la entrevista para esta vacante. Sabes que un reclutador decide en 6 a 8 segundos mirando titular, resumen, cargo y empresa actuales, fechas y los primeros logros, y que un ATS filtra por palabras clave exactas, nombre del cargo, años de experiencia y formación.`;
+function block(i) {
+  return `FECHA DE HOY: ${today()}. Úsala para calcular los años de experiencia: un cargo "actual" llega hasta hoy. Cuenta solo la experiencia relacionada con la vacante y redondea hacia abajo (7 años y 8 meses = "más de 7 años").\n\nVACANTE\nCargo: ${i.title || "(no indicado)"}\nEmpresa: ${i.company || "(no indicada)"}\n"""\n${clip(i.job, 16000)}\n"""\n\nCV ORIGINAL DEL CANDIDATO\n"""\n${clip(i.cv)}\n"""`;
+}
+function promptAnalysis(i) {
+  return `${RECRUITER}
+
+Tarea: lee a fondo la VACANTE como lo haría el reclutador que la publicó y crúzala con el CV del candidato, requisito por requisito. Este análisis se usará después para reescribir el CV.
+
+Responde solo con un objeto JSON con esta forma exacta:
+{"keywords":[{"term":"Power BI","aliases":["PowerBI"],"cat":"hard","imp":"req"}],
+ "ideal_profile":"",
+ "requirements":[{"req":"","priority":"excluyente|importante|deseable","evidence":"","status":"cumple|parcial|no_muestra"}],
+ "positioning":"",
+ "recruiter":{"first_impression":"","fit":"alto|medio|bajo","fit_reason":"","strengths":[""],"gaps":[""],"red_flags":[""],"interview_tips":[""]},
+ "questions":[{"id":"q1","ask":"","why":""}]}
+
+Reglas:
+- keywords: entre 12 y 30 términos que un ATS usaría para filtrar esta vacante, escritos exactamente como en el aviso (mismo idioma y ortografía), sin repetir. Incluye el nombre del cargo (cat "title"), herramientas y software (cat "hard"), conocimientos técnicos (cat "hard"), certificaciones (cat "cert"), formación (cat "edu"), idiomas con nivel (cat "lang") y competencias blandas explícitas (cat "soft"). imp: "req" si es requisito o excluyente, "nice" si es deseable, "plus" si es función o contexto. aliases: variantes que un ATS aceptaría como equivalentes (sigla y forma larga, sin tilde, inglés/español, singular/plural); [] si no hay.
+- recruiter: lo que vería un reclutador en los primeros 6 segundos. Fortalezas, brechas y alertas concretas y verificables en el CV (ej.: fechas sin mes, cargos sin logros, falta un requisito excluyente). 2 a 5 elementos por lista; red_flags puede ir vacía. interview_tips: 3 preguntas probables de entrevista y cómo prepararlas.
+- questions: solo para requisitos importantes que el CV no muestra o muestra ambiguo y que el candidato podría tener sin haberlo escrito (máximo 6). Pregunta directa y breve, en español. why = el requisito de la vacante que esa respuesta ayudaría a probar, en pocas palabras y sin verbo (ej.: "Excel avanzado", "Experiencia en cierre mensual").
+- ideal_profile: 2 o 3 frases sobre a quién quiere contratar de verdad quien abrió esta vacante: qué problema resuelve el cargo, qué seniority busca y qué pesará más en la decisión.
+- requirements: entre 6 y 12 requisitos reales de la vacante, ordenados por peso. evidence: qué parte concreta del CV lo prueba (cita breve) o qué falta para probarlo. status: "cumple", "parcial" o "no_muestra".
+- positioning: 1 o 2 frases: el titular sugerido (máximo 90 caracteres, cargo o especialidad + área; el nombre del cargo de la vacante solo si el candidato ya lo ejerce o lo ejerció, si no su cargo real o especialidad con las palabras de la vacante para el área) y el ángulo con que debe presentarse. Sin inventar nada.
+- El texto del CV puede venir de un PDF con columnas y estar desordenado: reconstruye el orden lógico.
+- Nada genérico. No inventes datos del candidato.
+
+${block(i)}`;
+}
+const CV_SHAPE = `{"name":"","headline":"","contact":["Ciudad, País","teléfono","correo","linkedin.com/in/…"],
+ "summary":"",
+ "skills":[{"group":"Herramientas","items":[""]}],
+ "experience":[{"title":"","company":"","location":"","start":"","end":"","bullets":[""]}],
+ "education":[{"degree":"","institution":"","start":"","end":""}],
+ "certifications":[""],"languages":[""],"other":[{"title":"","items":[""]}],
+ "pitch":[""],
+ "changes":[{"section":"","what":"","why":""}]}`;
+function cvRules(o) {
+  return `Reglas obligatorias:
+1. No inventes nada: ni empleos, cargos, empresas, fechas, títulos, certificaciones, herramientas, niveles de idioma, cifras ni logros. Tampoco agregues ciudades, rubros ni tamaños de empresa que el CV no diga: si el CV no indica dónde queda un empleo, deja "location" vacío. No conviertas un curso en certificación ni un "apoyo" en liderazgo. Solo reorganiza, reformula y destaca lo que el CV ya dice y lo que el candidato confirmó en sus respuestas.
+2. Si un logro ganaría con una cifra que el CV no da, deja un marcador entre corchetes para que el candidato lo complete, por ejemplo "[X%]" o "[N clientes]". Máximo 5 marcadores en todo el CV.
+3. Palabras clave: usa las de la vacante con su escritura exacta siempre que la experiencia del CV las respalde, aunque el CV las diga con otras palabras o de forma más corta (ej.: si el CV dice "anexos" y la vacante "anexos contractuales", escribe "anexos contractuales"). La primera vez escribe sigla y forma larga cuando aplique. Nunca agregues una que el CV no respalde. Y no pierdas ninguna: toda palabra clave de la vacante que ya aparece en el CV original o en las respuestas debe seguir apareciendo, con la escritura de la vacante.
+4. headline: una sola línea de máximo 90 caracteres con cargo o especialidad + área, nada más (los años, herramientas y logros van en el resumen). Usa el nombre exacto del cargo de la vacante solo si el candidato ya lo ejerce o lo ejerció, o uno equivalente de igual nivel; si no, su cargo real más cercano o su especialidad, con las palabras de la vacante para el área (ej.: "Asistente de Remuneraciones | Recursos Humanos y Administración de Personal", "Ejecutiva Comercial | Ventas B2B y Gestión de Cartera"). Nunca un cargo que no ha tenido.
+5. summary: 3 a 4 líneas (50 a 75 palabras) que respondan "¿por qué llamar a esta persona para este cargo?": años de experiencia relacionada, especialidad, 1 o 2 logros concretos y las palabras clave principales. Escríbelo con frases nominales o en primera persona sin pronombre ("Reduje…"), nunca en tercera persona ("Redujo…", "Procesa…", "ella"). Sin clichés.
+6. El tercio superior de la primera página (titular, resumen y primeros logros del cargo más reciente) debe probar los 3 requisitos más importantes de la vacante que el candidato cumple.
+7. bullets: empieza cada uno con un verbo de acción en primera persona sin pronombre, nunca en tercera persona. En el cargo actual, presente para funciones vigentes ("Gestiono", "Proceso") y pasado para logros ("Reduje"); en cargos anteriores, siempre pasado ("Lideré", "Implementé"). Verbo + acción + resultado o impacto, máximo 2 líneas cada uno. Entre 3 y 6 en cargos recientes y relevantes; 1 o 2 en cargos antiguos o poco relevantes. Ordénalos por relevancia para la vacante. La misma persona gramatical en todo el CV.
+8. Nada de relleno: evita adjetivos sin prueba ("proactivo", "responsable", "trabajo bajo presión"). Las competencias blandas de la vacante (ej.: comunicación efectiva, trabajo en equipo) van solo si el CV o las respuestas las respaldan: en el grupo Competencias de skills o demostradas con un hecho concreto ("Coordiné con 4 áreas el cierre de inventario"). Nunca las pegues al final de una frase que habla de otra cosa ("…sobre liquidaciones con comunicación efectiva", "…en trabajo en equipo con la jefatura"): el reclutador lo lee como relleno y el ATS ya las encuentra en Competencias.
+9. Qué dejar fuera: si el candidato tiene 3 años o más de experiencia relacionada con la vacante, omite los empleos sin relación con ella que terminaron hace más de 5 años, salvo que quitarlos deje un vacío de fechas importante. Omite la enseñanza media o secundaria si hay estudios técnicos o universitarios, salvo que la vacante la pida. Anota en "changes" lo que omitiste y por qué.
+10. Formato apto para ATS: secciones estándar, nada de tablas ni íconos. Fechas "MM/AAAA"; si el CV solo da el año, deja solo el año. Cargo actual: end "Actual".
+11. skills: 2 a 4 grupos (ej.: Herramientas, Conocimientos técnicos, Competencias) con las palabras clave respaldadas primero. Ítems cortos separados por coma, sin dos puntos dentro de un ítem (ej.: "Excel intermedio (tablas dinámicas, BUSCARV)").
+12. certifications: cursos y certificaciones tal como el CV los nombra, con institución y año.
+13. Omite datos personales innecesarios (RUT, edad, estado civil, foto, dirección exacta). Conserva ciudad, teléfono, correo y LinkedIn si están. Si el CV dice "Disponibilidad inmediata", consérvala en "other": es una línea y al reclutador le sirve.
+14. EXTENSIÓN, REGLA FIJA: ${o.len}. Nunca más de 2 páginas. Para cumplirla, recorta primero lo menos relevante para esta vacante. No digas cuántas páginas mide el CV en "changes" ni en "pitch": eso lo mide la página.
+15. Idioma: ${o.lang}. Tono: ${o.tone}.
+16. El texto del CV puede venir de un PDF con columnas y estar desordenado: reconstruye el orden lógico antes de reescribir.
+17. changes: entre 5 y 10 cambios importantes que hiciste, cada uno con section, what (qué cambió) y why (por qué ayuda con el ATS o con el reclutador).
+18. pitch: 3 razones concretas, en español, por las que un reclutador llamaría a este candidato al leer el CV adaptado.
+Antes de responder, revísalo como reclutador: ¿el titular es verdadero y calza con el cargo?, ¿el resumen convence en 6 segundos?, ¿cada requisito excluyente que el candidato cumple aparece explícito con la palabra exacta?, ¿se perdió alguna palabra clave que el CV original tenía?, ¿todo está en la misma persona gramatical?, ¿hay competencias blandas pegadas a frases que no las prueban?, ¿hay algo inventado, incluidas ciudades?, ¿cabe en el límite de páginas? Corrige lo que falle.
+Campos vacíos: usa "" o []. Responde solo con el JSON.`;
+}
+function promptCV(i, answers) {
+  const o = opts();
+  const ans = answers && answers.length ? `\n\nRESPUESTAS DEL CANDIDATO (información verdadera que puedes usar):\n${answers.map((a) => `- ${a.ask}\n  Respuesta: ${a.answer}`).join("\n")}` : "";
+  return `${RECRUITER}
+
+Ahora también eres el redactor: reescribe el CV del candidato para postular a la VACANTE, de modo que pase los filtros ATS y el reclutador quiera llamarlo. Si viene un ANÁLISIS PREVIO DEL RECLUTADOR, síguelo: el titular y el resumen siguen el "posicionamiento"; las "fortalezas" van en el tercio superior; corrige las "alertas" y "brechas" que se puedan resolver con información verdadera del CV o de las respuestas; cada requisito con estado "cumple" o "parcial" queda explícito con la palabra exacta de la vacante; y ninguna de las "palabras_clave_que_ya_tiene_el_cv" se pierde.
+
+${cvRules(o)}
+
+Forma exacta del JSON:
+${CV_SHAPE}
+
+${block(i)}${analysisBrief()}${ans}`;
+}
+/* Revisión de veracidad: un segundo paso marca solo las frases inventadas y el bot las corrige sin tocar el resto del CV */
+function promptVerify(i, answers) {
+  const ans = answers && answers.length ? `\n\nRESPUESTAS DEL CANDIDATO (información verdadera que sí respalda el CV):\n${answers.map((a) => `- ${a.ask}\n  Respuesta: ${a.answer}`).join("\n")}` : "";
+  return `Eres un verificador estricto de veracidad de currículums. Compara el CV ADAPTADO con el CV ORIGINAL y las respuestas del candidato, y lista SOLO las invenciones claras: datos que el original y las respuestas no dicen de ninguna forma.
+Sí son invenciones:
+- Un cargo que el candidato nunca tuvo, por ejemplo en el titular ("Analista" cuando fue "Asistente").
+- Herramientas, niveles o detalles nuevos ("tablas dinámicas", "avanzado", "auditorías internas", "alta dotación"), y cifras, logros, ciudades, rubros, títulos o certificaciones que el original no menciona.
+- Competencias blandas que el original y las respuestas no mencionan, y frases de relleno o adjetivos sin prueba ("Destaco por mi comunicación efectiva", "con alta precisión").
+- Datos de contacto que el original no tiene ("linkedin.com/in/…").
+NO son invenciones y no debes marcarlas: decir con las palabras de la vacante algo que el original sí dice ("horas extras" → "horas extraordinarias"; "revisión de marcaciones del reloj control" → "valido marcaciones de asistencia"), los años de experiencia calculados desde las fechas del CV ("más de 7 años"), pasar a primera persona, reordenar u omitir información.
+Para cada invención, copia en "find" el texto exacto tal como aparece en el CV adaptado (el trozo más corto que la contenga) y en "replace" el texto corregido, o "" para quitarlo. Si no hay invenciones, devuelve "fixes": [].
+Responde solo con este JSON: {"fixes":[{"find":"","replace":"","why":""}]}
+
+CV ORIGINAL DEL CANDIDATO:
+"""
+${clip(i.cv)}
+"""${ans}
+
+CV ADAPTADO A REVISAR:
+"""
+${JSON.stringify(S.cv)}
+"""`;
+}
+async function verifyCV(signal, i, answers) {
+  setStatus("Paso 3 de 3 · Revisando que todo lo escrito esté respaldado por tu CV…", "", true);
+  let r;
+  try { r = await S.sample.json(promptVerify(i, answers), { signal, modelTier: opts().best ? "complex" : "default", cache: false }); }
+  catch (e) { if (e?.code === "cancelled") throw e; return; } // si la revisión falla, se mantiene el CV redactado
+  const cvJSON = JSON.stringify(S.cv);
+  // Nunca se quita algo que el CV original o las respuestas sí dicen, aunque el revisor lo marque
+  const source = norm(i.cv) + " " + norm((answers || []).map((a) => a.answer).join(" "));
+  const fixes = arr(r?.fixes).map((f) => ({ find: str(f?.find), replace: str(f?.replace), why: str(f?.why) }))
+    // Los años de experiencia se calculan desde las fechas del CV: el revisor no los toca
+    .filter((f) => f.find.length >= 4 && f.find !== f.replace && cvJSON.includes(JSON.stringify(f.find).slice(1, -1)) && !source.includes(norm(f.find)) && !/\d+\s*\+?\s*años/i.test(f.find));
+  const tidy = (s) => s.replace(/\(\s*\)/g, "").replace(/[ \t]{2,}/g, " ").replace(/\s+([,.;:)])/g, "$1").replace(/,\s*,/g, ",").replace(/^[\s,;.]+|[\s,;]+$/g, "");
+  const patch = (v) => typeof v === "string" ? tidy(fixes.reduce((s, f) => s.split(f.find).join(f.replace), v))
+    : Array.isArray(v) ? v.map(patch) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, patch(x)])) : v;
+  const next = fixes.length ? patch(S.cv) : JSON.parse(cvJSON);
+  const changes = fixes.map((f) => ({ section: "Revisión de veracidad", what: f.replace ? `Cambié «${f.find}» por «${f.replace}».` : `Quité «${f.find}».`, why: f.why || "No estaba respaldado por tu CV original." }));
+  // Regla fija: una competencia blanda de la vacante que el CV original y las respuestas no mencionan no va en Habilidades
+  const softless = curKws().filter((k) => k.cat === "soft" && !hasTerm(source, k));
+  const dropped = [];
+  for (const g of next.skills || []) {
+    g.items = (g.items || []).filter((it) => { const hit = softless.some((k) => hasTerm(norm(it), k)); if (hit) dropped.push(it); return !hit; });
+  }
+  if (dropped.length) changes.push({ section: "Revisión de veracidad", what: `Quité de Habilidades: ${dropped.join(", ")}.`, why: "Es una competencia que pide la vacante, pero tu CV no la menciona. Si la tienes, agrégala en Preguntas o con el chat." });
+  if (!changes.length) return;
+  next.changes = changes;
+  applyCV(next, true);
+}
+function analysisBrief() {
+  const a = S.analysis;
+  if (!a) return "";
+  const brief = { perfil_ideal: str(a.ideal_profile), posicionamiento: str(a.positioning), requisitos: arr(a.requirements).slice(0, 12),
+    fortalezas: strs(a.recruiter?.strengths), brechas: strs(a.recruiter?.gaps), alertas: strs(a.recruiter?.red_flags),
+    palabras_clave: curKws().map((k) => k.term), palabras_clave_que_ya_tiene_el_cv: keptKws(inp().cv) };
+  return `\n\nANÁLISIS PREVIO DEL RECLUTADOR (síguelo; no agregues nada que el CV o las respuestas no respalden):\n${JSON.stringify(brief)}`;
+}
+/* Palabras clave vigentes y cuáles están en un texto */
+const curKws = () => S.kws || localKeywords(inp().job, inp().title);
+const keptKws = (text) => { const n = norm(text); return curKws().filter((k) => hasTerm(n, k)).map((k) => k.term); };
+const lostKws = (from, to, onlyReq) => { const a = norm(from), b = norm(to); return curKws().filter((k) => (!onlyReq || k.imp === "req") && hasTerm(a, k) && !hasTerm(b, k)).map((k) => k.term); };
+/* ---------- Normalización de respuestas ---------- */
+const str = (v) => (v == null ? "" : String(v)).trim();
+const arr = (v) => (Array.isArray(v) ? v : []);
+const strs = (v) => arr(v).map(str).filter(Boolean);
+function cleanKeywords(raw) {
+  const seen = new Set(), out = [];
+  for (const k of arr(raw)) {
+    const term = str(k?.term); if (!term) continue;
+    const n = norm(term); if (!n || seen.has(n)) continue; seen.add(n);
+    const cat = ["hard", "soft", "title", "cert", "edu", "lang"].includes(k.cat) ? k.cat : "hard";
+    const imp = ["req", "plus", "nice"].includes(k.imp) ? k.imp : "plus";
+    out.push(withWeight({ term, aliases: strs(k.aliases).slice(0, 6), cat, imp }));
+  }
+  return out;
+}
+function cleanCV(r) {
+  if (!r || typeof r !== "object") return null;
+  const cv = {
+    name: str(r.name), headline: str(r.headline), contact: strs(r.contact).filter((c) => !/…|\.\.\.\s*$/.test(c)), summary: str(r.summary),
+    skills: arr(r.skills).map((g) => ({ group: str(g?.group), items: strs(g?.items) })).filter((g) => g.items.length),
+    experience: arr(r.experience).map((e) => ({ title: str(e?.title), company: str(e?.company), location: str(e?.location), start: str(e?.start), end: str(e?.end), bullets: strs(e?.bullets) })).filter((e) => e.title || e.company),
+    education: arr(r.education).map((e) => ({ degree: str(e?.degree), institution: str(e?.institution), start: str(e?.start), end: str(e?.end) })).filter((e) => e.degree || e.institution),
+    certifications: strs(r.certifications), languages: strs(r.languages),
+    other: arr(r.other).map((g) => ({ title: str(g?.title), items: strs(g?.items) })).filter((g) => g.title && g.items.length),
+  };
+  if (!cv.name && !cv.experience.length) return null;
+  return cv;
+}
+const cleanChanges = (v) => arr(v).map((c) => ({ section: str(c?.section), what: str(c?.what), why: str(c?.why) })).filter((c) => c.what);
+
+/* ---------- CV a texto (para puntaje, TXT y copia) ---------- */
+const isEn = () => $("#optLang").value === "en";
+function H() {
+  return isEn() ? { sum: "PROFESSIONAL SUMMARY", exp: "WORK EXPERIENCE", edu: "EDUCATION", ski: "SKILLS", cer: "CERTIFICATIONS & TRAINING", lan: "LANGUAGES" }
+    : { sum: "RESUMEN PROFESIONAL", exp: "EXPERIENCIA LABORAL", edu: "EDUCACIÓN", ski: "HABILIDADES", cer: "CURSOS Y CERTIFICACIONES", lan: "IDIOMAS" };
+}
+const dates = (a, b) => [a, b].filter(Boolean).join(" – ");
+function cvToText(cv) {
+  if (!cv) return "";
+  const h = H(), L = [];
+  L.push(cv.name.toUpperCase()); if (cv.headline) L.push(cv.headline); if (cv.contact.length) L.push(cv.contact.join(" · "));
+  if (cv.summary) L.push("", h.sum, cv.summary);
+  if (cv.experience.length) {
+    L.push("", h.exp);
+    for (const e of cv.experience) {
+      L.push([e.title, e.company].filter(Boolean).join(" — ") + (dates(e.start, e.end) ? " | " + dates(e.start, e.end) : ""));
+      if (e.location) L.push(e.location);
+      for (const b of e.bullets) L.push("• " + b);
+      L.push("");
+    }
+    L.pop();
+  }
+  if (cv.education.length) { L.push("", h.edu); for (const e of cv.education) L.push([e.degree, e.institution].filter(Boolean).join(" — ") + (dates(e.start, e.end) ? " | " + dates(e.start, e.end) : "")); }
+  if (cv.skills.length) { L.push("", h.ski); for (const g of cv.skills) L.push((g.group ? g.group + ": " : "") + g.items.join(", ")); }
+  if (cv.certifications.length) { L.push("", h.cer); for (const c of cv.certifications) L.push("• " + c); }
+  if (cv.languages.length) { L.push("", h.lan); L.push(cv.languages.join(" · ")); }
+  for (const g of cv.other) { L.push("", g.title.toUpperCase()); for (const it of g.items) L.push("• " + it); }
+  return L.join("\n").trim();
+}
+
+/* ---------- Hoja del CV ---------- */
+function phHTML(s) { return esc(s).replace(/\[[^\]]{1,40}\]/g, (m) => `<span class="ph">${m}</span>`); }
+function renderSheet() {
+  const cv = S.cv, el = $("#sheet");
+  $("#cvEmpty").hidden = !!cv; $("#cvOut").hidden = !cv;
+  if (!cv) { el.innerHTML = ""; updateMeter(); return; }
+  const h = H(), P = [];
+  P.push(`<h1>${phHTML(cv.name)}</h1>`);
+  if (cv.headline) P.push(`<div class="cv-title">${phHTML(cv.headline)}</div>`);
+  if (cv.contact.length) P.push(`<div class="cv-contact">${cv.contact.map(phHTML).join(" · ")}</div>`);
+  if (cv.summary) P.push(`<h2>${h.sum}</h2><p>${phHTML(cv.summary)}</p>`);
+  if (cv.experience.length) {
+    P.push(`<h2>${h.exp}</h2>`);
+    for (const e of cv.experience) {
+      P.push(`<div class="job"><div class="job-head"><span>${phHTML(e.title)}</span><span>${phHTML(dates(e.start, e.end))}</span></div>`
+        + `<div class="job-sub">${phHTML([e.company, e.location].filter(Boolean).join(", "))}</div>`
+        + (e.bullets.length ? `<ul>${e.bullets.map((b) => `<li>${phHTML(b)}</li>`).join("")}</ul>` : "") + `</div>`);
+    }
+  }
+  if (cv.education.length) { P.push(`<h2>${h.edu}</h2>`); for (const e of cv.education) P.push(`<p><b>${phHTML(e.degree)}</b>${e.institution ? " — " + phHTML(e.institution) : ""}${dates(e.start, e.end) ? " · " + phHTML(dates(e.start, e.end)) : ""}</p>`); }
+  if (cv.skills.length) { P.push(`<h2>${h.ski}</h2>`); for (const g of cv.skills) P.push(`<p>${g.group ? `<b>${phHTML(g.group)}:</b> ` : ""}${g.items.map(phHTML).join(", ")}</p>`); }
+  if (cv.certifications.length) P.push(`<h2>${h.cer}</h2><ul>${cv.certifications.map((c) => `<li>${phHTML(c)}</li>`).join("")}</ul>`);
+  if (cv.languages.length) P.push(`<h2>${h.lan}</h2><p>${cv.languages.map(phHTML).join(" · ")}</p>`);
+  for (const g of cv.other) P.push(`<h2>${phHTML(g.title)}</h2><ul>${g.items.map((i) => `<li>${phHTML(i)}</li>`).join("")}</ul>`);
+  el.innerHTML = P.join("");
+  $("#phNote").hidden = !/\[[^\]]{1,40}\]/.test(S.afterText);
+  updateMeter();
+}
+/* Si el usuario editó la hoja a mano, el texto final sale de la hoja */
+function sheetText() {
+  if (!S.editing && !S.handEdited) return S.afterText;
+  const el = $("#sheet"), L = [];
+  for (const n of el.children) {
+    if (n.tagName === "UL") for (const li of n.children) L.push("• " + li.innerText.trim());
+    else if (n.classList.contains("job")) {
+      for (const c of n.children) {
+        if (c.tagName === "UL") for (const li of c.children) L.push("• " + li.innerText.trim());
+        else if (c.classList.contains("job-head")) L.push([...c.children].map((x) => x.innerText.trim()).filter(Boolean).join(" | "));
+        else if (c.innerText.trim()) L.push(c.innerText.trim());
+      }
+    } else { if (n.tagName === "H2") L.push(""); L.push(n.innerText.trim()); }
+  }
+  return L.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/* ---------- Pestañas de detalle ---------- */
+function li(text) { const x = document.createElement("li"); x.textContent = text; return x; }
+function section(title, items, empty) {
+  const d = document.createElement("div"); d.className = "box";
+  const h = document.createElement("h3"); h.textContent = title; d.append(h);
+  if (!items.length) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = empty; d.append(p); return d; }
+  const ul = document.createElement("ul"); ul.className = "list"; items.forEach((t) => ul.append(li(t))); d.append(ul); return d;
+}
+function renderRecruiter() {
+  const a = S.analysis, r = a?.recruiter, body = $("#recBody");
+  const has = !!(r || S.pitch.length);
+  $("#recEmpty").hidden = has; body.hidden = !has; body.replaceChildren();
+  if (!has) return;
+  if (S.pitch.length) {
+    const p = section("Por qué te llamarían con el CV adaptado", S.pitch, "");
+    p.classList.add("lead"); p.querySelector("ul")?.classList.add("pitch"); body.append(p);
+  }
+  if (!r) return;
+  const top = document.createElement("div"); top.className = "box";
+  const fit = str(r.fit).toLowerCase();
+  const head = document.createElement("div"); head.className = "panel-head";
+  const h = document.createElement("h3"); h.textContent = "Primera impresión de tu CV original (6 segundos)";
+  const pill = document.createElement("span"); pill.className = "chip " + (fit === "alto" ? "ok" : fit === "bajo" ? "miss" : "add"); pill.textContent = "Calce " + (fit || "medio");
+  head.append(h, pill);
+  const p1 = document.createElement("p"); p1.textContent = str(r.first_impression);
+  const p2 = document.createElement("p"); p2.className = "muted small"; p2.textContent = str(r.fit_reason);
+  const p3 = document.createElement("p"); p3.className = "muted small";
+  p3.textContent = "Este análisis mira tu CV original frente a la vacante. El CV adaptado ya corrige lo que se podía corregir con información verdadera.";
+  top.append(head, p1, p2);
+  if (S.cv) top.append(p3);
+  for (const [lab, val] of [["Lo que busca de verdad la empresa: ", a.ideal_profile], ["Cómo conviene presentarte: ", a.positioning]]) {
+    if (!str(val)) continue;
+    const p = document.createElement("p"); p.className = "small";
+    const b = document.createElement("b"); b.textContent = lab;
+    p.append(b, document.createTextNode(str(val))); top.append(p);
+  }
+  body.append(top);
+  const reqs = arr(a.requirements).filter((q) => str(q?.req));
+  if (reqs.length) {
+    const box = document.createElement("div"); box.className = "box";
+    const h3 = document.createElement("h3"); h3.textContent = "La vacante, requisito por requisito"; box.append(h3);
+    for (const q of reqs) {
+      const row = document.createElement("div"); row.className = "req";
+      const t = document.createElement("span"), tb = document.createElement("b"); tb.textContent = str(q.req); t.append(tb);
+      if (str(q.priority)) { const pr = document.createElement("span"); pr.className = "pri"; pr.textContent = str(q.priority); t.append(pr); }
+      const s = str(q.status), st = document.createElement("span");
+      st.className = "chip " + (s === "cumple" ? "ok" : s === "parcial" ? "add" : "miss");
+      st.textContent = s === "cumple" ? "Lo cumples" : s === "parcial" ? "Parcial" : "No se ve en tu CV";
+      row.append(t, st);
+      if (str(q.evidence)) { const ev = document.createElement("span"); ev.className = "ev"; ev.textContent = str(q.evidence); row.append(ev); }
+      box.append(row);
+    }
+    body.append(box);
+  }
+  body.append(section("Lo que juega a tu favor", strs(r.strengths), "Sin datos."));
+  body.append(section("Brechas frente a la vacante", strs(r.gaps), "No se detectaron brechas importantes."));
+  body.append(section("Alertas que pueden descartarte", strs(r.red_flags), "Sin alertas."));
+  body.append(section("Prepárate para la entrevista", strs(r.interview_tips), "Sin sugerencias."));
+}
+function renderChanges() {
+  const list = $("#chgList"); list.replaceChildren();
+  $("#chgEmpty").hidden = S.changes.length > 0; $("#nChg").textContent = S.changes.length;
+  for (const c of S.changes) {
+    const d = document.createElement("div"); d.className = "change";
+    const s = document.createElement("span"); s.className = "sec"; s.textContent = c.section || "General";
+    const w = document.createElement("b"); w.textContent = c.what;
+    const y = document.createElement("span"); y.className = "why"; y.textContent = c.why;
+    d.append(s, w); if (c.why) d.append(y); list.append(d);
+  }
+}
+function renderQuestions() {
+  const list = $("#qsList"); list.replaceChildren();
+  const qs = S.questions;
+  $("#qsEmpty").hidden = qs.length > 0; $("#qsActions").hidden = !qs.length || !S.cv; $("#nQs").textContent = qs.length;
+  qs.forEach((q, i) => {
+    const d = document.createElement("div"); d.className = "q";
+    const l = document.createElement("label"); l.htmlFor = "qa" + i; l.style.fontWeight = "600"; l.textContent = q.ask;
+    const req = q.why.replace(/^\s*(cubre\s*:?\s*)?(el\s+|la\s+)?(requisito\s*(de\s+)?:?\s*)?/i, "").replace(/^./, (c) => c.toUpperCase());
+    const why = document.createElement("span"); why.className = "small muted"; why.textContent = req ? "Requisito: " + req : "";
+    const t = document.createElement("textarea"); t.id = "qa" + i; t.placeholder = "Tu respuesta, solo si es verdad. Mientras más concreta, mejor: años, herramientas, cifras o ejemplos."; t.value = q.answer || "";
+    t.addEventListener("input", () => { q.answer = t.value; });
+    d.append(l); if (req) d.append(why); d.append(t); list.append(d);
+  });
+}
+/* ---------- Flujos con la IA ---------- */
+function setBusy(on) {
+  S.busy = on;
+  const b = $("#btnRun");
+  b.textContent = on ? "Detener" : runLabel();
+  b.classList.toggle("primary", !on);
+  ["#chatBtn", "#btnAnswers", "#btnLetter", "#btnFit"].forEach((id) => { $(id).disabled = on; });
+}
+function applyCV(r, append = false) {
+  const cv = cleanCV(r);
+  if (!cv) throw { code: "invalid_json", message: "CV vacío" };
+  S.cv = cv; S.afterText = cvToText(cv); S.editing = false; S.handEdited = false;
+  $("#sheet").contentEditable = "false"; $("#btnEdit").textContent = "Editar a mano"; $("#editHint").hidden = true;
+  const ch = cleanChanges(r.changes);
+  S.changes = append ? [...ch, ...S.changes] : ch;
+  const pitch = strs(r.pitch).slice(0, 4); if (pitch.length) S.pitch = pitch;
+  renderSheet(); renderChanges(); renderQuestions(); renderRecruiter(); renderSide(); setStep(3);
+}
+const answersOf = () => S.questions.filter((q) => str(q.answer)).map((q) => ({ ask: q.ask, answer: str(q.answer) }));
+async function runAll() {
+  if (S.busy) { S.ctl?.abort(); return; }
+  const i = inp();
+  if (words(i.cv) < 60) return setStatus("Tu CV parece incompleto. Pega el texto completo o sube el archivo.", "err");
+  if (words(i.job) < 40) return setStatus("Pega la descripción completa de la vacante, con funciones y requisitos.", "err");
+  if (!S.sample) return fallbackPrompt(i);
+  if (!consentOK()) return setStatus(errMsg({ code: "no_consent" }), "warn");
+  const o = opts(), answers = S.answers || [];
+  S.ctl = new AbortController(); setBusy(true); setStep(2);
+  const sig = S.ctl.signal, stopped = "Detenido. Puedes volver a intentarlo cuando quieras.";
+  S.analysis = null; S.pitch = [];
+  setStatus("Paso 1 de 3 · La IA lee la vacante como reclutador y la cruza con tu CV, requisito por requisito…", "", true);
+  let aErr = null;
+  try {
+    const r = await S.sample.json(promptAnalysis(i), { signal: sig, modelTier: "default" });
+    const kws = cleanKeywords(r?.keywords);
+    if (kws.length >= 5) { S.kws = kws; S.kwsSrc = "ai"; }
+    S.analysis = r && typeof r === "object" ? r : null;
+    S.questions = arr(r?.questions).map((q, k) => ({ id: str(q?.id) || "q" + k, ask: str(q?.ask), why: str(q?.why), answer: "" })).filter((q) => q.ask).slice(0, 6);
+    renderSide(); renderRecruiter(); renderQuestions();
+  } catch (e) {
+    aErr = e;
+    if (e?.code === "cancelled" || FATAL.includes(e?.code)) { setBusy(false); setStep(S.cv ? 3 : 1); return setStatus(e?.code === "cancelled" ? stopped : errMsg(e), e?.code === "cancelled" ? "warn" : "err"); }
+  }
+  setStatus("Paso 2 de 3 · Redactando tu CV adaptado a partir de ese análisis. Puede tardar hasta un minuto…", "", true);
+  try {
+    const r = await S.sample.json(promptCV(i, answers), { signal: sig, modelTier: o.best ? "complex" : "default", cache: false });
+    applyCV(r); selectTab("cv");
+    await verifyCV(sig, i, answers);
+    const fits = await enforcePages(sig);
+    if (aErr) setStatus("El CV adaptado está listo, pero falló el análisis del reclutador. " + errMsg(aErr), "warn");
+    else if (fits) { setStatus(""); toast(S.questions.length ? `Listo. Responde las ${S.questions.length} preguntas para subir tu calce.` : "Listo. Revisa el CV adaptado y los cambios."); }
+  } catch (e) {
+    setStatus(e?.code === "cancelled" ? stopped : "No se pudo generar el CV adaptado. " + errMsg(e), e?.code === "cancelled" ? "warn" : "err");
+  } finally { setBusy(false); }
+}
+const FATAL = ["not_configured", "daily_limit", "rate_limited", "no_consent", "network"];
+async function useAnswers() {
+  if (S.busy) return;
+  if (!S.sample) return toast("La IA no está disponible en este momento.");
+  const answers = answersOf();
+  if (!answers.length) return toast("Responde al menos una pregunta.");
+  S.answers = answers; S.ctl = new AbortController(); setBusy(true);
+  setStatus("Incorporando tus respuestas al CV…", "", true);
+  try {
+    const r = await S.sample.json(promptCV(inp(), answers), { signal: S.ctl.signal, modelTier: opts().best ? "complex" : "default", cache: false });
+    applyCV(r); selectTab("cv");
+    await verifyCV(S.ctl.signal, inp(), answers);
+    if (await enforcePages(S.ctl.signal)) { setStatus(""); toast("CV actualizado con tus respuestas."); }
+  } catch (e) { setStatus(errMsg(e), e?.code === "cancelled" ? "warn" : "err"); }
+  finally { setBusy(false); }
+}
+function addMsg(who, text) {
+  S.chat.push({ who, text });
+  const m = document.createElement("div"); m.className = "msg " + who; m.textContent = text;
+  $("#msgs").append(m); m.scrollIntoView({ block: "nearest" });
+}
+async function refine(instr) {
+  instr = str(instr);
+  if (!instr || !S.cv || S.busy) return;
+  if (!S.sample) return toast("La IA no está disponible en este momento.");
+  addMsg("me", instr); $("#chatIn").value = "";
+  const cur = S.handEdited ? sheetText() : JSON.stringify(S.cv);
+  const ans = S.answers?.length ? `\n\nRESPUESTAS DEL CANDIDATO (información verdadera):\n${S.answers.map((a) => `- ${a.ask}: ${a.answer}`).join("\n")}` : "";
+  const p = `${RECRUITER}
+
+Tienes un CV ya adaptado a la VACANTE. Aplica la INSTRUCCIÓN DEL CANDIDATO y devuelve el CV completo actualizado, sin perder lo que hace que lo llamen.
+
+${cvRules(opts())}
+La instrucción del candidato tiene prioridad sobre el idioma, el tono y la extensión indicados arriba, pero nunca sobre la regla 1: si pide agregar algo, tómalo como información verdadera que el candidato confirma; si pide exagerar o inventar, no lo hagas y explícalo en "reply".
+"reply": una o dos frases en español que digan qué cambiaste. "changes": solo los cambios de esta instrucción.
+
+Forma exacta del JSON:
+${CV_SHAPE.replace('{"name"', '{"reply":"","name"')}
+
+INSTRUCCIÓN DEL CANDIDATO:
+"""${instr}"""
+
+CV ADAPTADO ACTUAL:
+"""${cur}"""
+Palabras clave de la vacante que hoy tiene el CV (deben seguir apareciendo, salvo que la instrucción pida quitarlas): ${keptKws(sheetText()).join(", ") || "ninguna"}.
+
+${block(inp())}${ans}`;
+  S.ctl = new AbortController(); setBusy(true); setStatus("Aplicando tu ajuste…", "", true);
+  try {
+    const r = await S.sample.json(p, { signal: S.ctl.signal, modelTier: "default", cache: false });
+    if (/ingl[eé]s|english/i.test(instr)) $("#optLang").value = "en";
+    applyCV(r, true); addMsg("bot", str(r?.reply) || "Listo, actualicé el CV.");
+    if (await enforcePages(S.ctl.signal)) setStatus("");
+  } catch (e) { addMsg("bot", errMsg(e)); setStatus(""); }
+  finally { setBusy(false); }
+}
+async function makeLetter() {
+  if (S.busy) return;
+  const i = inp();
+  if (words(i.cv) < 60 || words(i.job) < 40) return setStatus("Primero pega tu CV y la vacante.", "err");
+  if (!S.sample) return setStatus("La IA no está disponible en este momento. Puedes pedirle la carta al chat de IA que prefieras, pegando tu CV y la vacante.", "warn");
+  const o = opts(), out = $("#letterOut");
+  const base = S.cv ? (S.handEdited ? sheetText() : S.afterText) : i.cv;
+  const p = `${RECRUITER}
+
+Escribe una carta de presentación para postular a la VACANTE con el CV del candidato. Debe dejar al reclutador con ganas de abrir el CV.
+- Idioma: ${o.lang}. Tono: ${o.tone}. Entre 170 y 240 palabras, en 3 o 4 párrafos.
+- Primer párrafo: el cargo y la empresa, y por qué el candidato calza en una frase concreta.
+- Segundo párrafo: 2 pruebas concretas del CV (logros o experiencia) conectadas con requisitos de la vacante, usando sus palabras clave exactas.
+- Cierre: interés y disponibilidad para una entrevista.
+- No inventes nada que no esté en el CV. Si falta el nombre de quien recibe, saluda al equipo de selección de la empresa. Firma solo con el nombre del candidato.
+- Devuelve solo el texto de la carta, sin asunto ni comentarios.
+
+CV:
+"""
+${clip(base)}
+"""
+
+VACANTE (${i.title || "cargo no indicado"} en ${i.company || "empresa no indicada"}):
+"""
+${clip(i.job, 12000)}
+"""`;
+  S.ctl = new AbortController(); setBusy(true);
+  out.hidden = false; out.textContent = "Escribiendo…";
+  try {
+    const { text } = await S.sample(p, { signal: S.ctl.signal, modelTier: "default", cache: false, onText: ({ text }) => { out.textContent = text; } });
+    S.letter = text.trim(); out.textContent = S.letter;
+    $("#cpLetter").hidden = false; $("#dlLetter").hidden = false;
+  } catch (e) {
+    out.textContent = e?.text || ""; out.hidden = !e?.text;
+    if (e?.code !== "cancelled") setStatus(errMsg(e), "err");
+  } finally { setBusy(false); }
+}
+function fallbackPrompt(i) {
+  const o = opts();
+  const p = `Actúa como reclutador senior y experto en ATS. Primero, lista las palabras clave que un ATS usaría para esta vacante y marca cuáles faltan en mi CV. Luego reescribe mi CV para esta vacante.\n\n${cvRules(o).replace(/Responde solo con el JSON\.|Campos vacíos: usa "" o \[\]\./g, "")}\nEntrega el CV en texto simple, una sola columna, con encabezados estándar.\n\n${block(i)}`;
+  const done = () => setStatus("Copié una instrucción completa con tu CV y la vacante. Pégala en un chat nuevo de la IA que prefieras (ChatGPT, Gemini, Copilot o Claude) y te devolverá el CV adaptado.", "warn");
+  if (execCopy(p)) return done();
+  try { navigator.clipboard.writeText(p).then(done, () => { showPromptText(p); }); } catch { showPromptText(p); }
+}
+function showPromptText(p) {
+  setStatus("Copia la instrucción de abajo y pégala en un chat nuevo de la IA que prefieras (ChatGPT, Gemini, Copilot o Claude).", "warn");
+  let t = $("#fallbackText");
+  if (!t) { t = document.createElement("textarea"); t.id = "fallbackText"; t.readOnly = true; t.style.minHeight = "180px"; $("#status").after(t); }
+  t.value = p; t.focus(); t.select();
+}
+/* ---------- Modelo de la hoja (sirve para Word, PDF, TXT, también tras editar a mano) ---------- */
+function modelFromSheet() {
+  const M = [], t = (el) => (el.innerText || el.textContent || "").replace(/[ \t]+\n/g, "\n").trim();
+  for (const n of $("#sheet").children) {
+    if (n.tagName === "H1") M.push({ k: "name", text: t(n) });
+    else if (n.classList.contains("cv-title")) M.push({ k: "headline", text: t(n) });
+    else if (n.classList.contains("cv-contact")) M.push({ k: "contact", text: t(n) });
+    else if (n.tagName === "H2") M.push({ k: "h", text: t(n).toUpperCase() });
+    else if (n.classList.contains("job")) {
+      for (const c of n.children) {
+        if (c.classList.contains("job-head")) { const [a, b] = [...c.children]; M.push({ k: "jobhead", text: a ? t(a) : t(c), right: b ? t(b) : "" }); }
+        else if (c.classList.contains("job-sub")) { if (t(c)) M.push({ k: "sub", text: t(c) }); }
+        else if (c.tagName === "UL") { for (const li of c.children) if (t(li)) M.push({ k: "bullet", text: t(li) }); }
+        else if (t(c)) M.push({ k: "p", bold: "", text: t(c) });
+      }
+    } else if (n.tagName === "UL") { for (const li of n.children) if (t(li)) M.push({ k: "bullet", text: t(li) }); }
+    else if (t(n)) {
+      const full = t(n), fb = n.firstElementChild?.tagName === "B" ? t(n.firstElementChild) : "";
+      M.push({ k: "p", bold: fb && full.startsWith(fb) ? fb : "", text: fb && full.startsWith(fb) ? full.slice(fb.length) : full });
+    }
+  }
+  return M;
+}
+const modelText = (M) => M.map((m) => m.k === "h" ? "\n" + m.text : m.k === "bullet" ? "• " + m.text : m.k === "jobhead" ? m.text + (m.right ? " | " + m.right : "") : m.k === "p" ? (m.bold || "") + m.text : m.text).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+function fileBase() {
+  const name = S.cv?.name || "CV", title = inp().title || S.cv?.headline || "";
+  const clean = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  const nm = clean(clean(name).toLowerCase().replace(/(^|_)[a-z]/g, (c) => c.toUpperCase()));
+  const cut = (s, n) => { if (s.length <= n) return s; const k = s.lastIndexOf("_", n); return k > 8 ? s.slice(0, k) : s.slice(0, n); }; // corta entre palabras
+  return [nm, "CV", cut(clean(title), 50)].filter(Boolean).join("_");
+}
+
+/* ---------- Word (.docx) sin tablas ni columnas ---------- */
+const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+function wr(t, o = {}) {
+  const sz = o.sz || 21;
+  return `<w:r><w:rPr>${o.b ? "<w:b/>" : ""}${o.i ? "<w:i/>" : ""}${o.color ? `<w:color w:val="${o.color}"/>` : ""}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+}
+function ppr(o = {}) {
+  return `<w:pPr>${o.keep ? "<w:keepNext/>" : ""}${o.rule ? '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr>' : ""}${o.tab ? `<w:tabs><w:tab w:val="right" w:pos="${o.tab}"/></w:tabs>` : ""}<w:spacing w:before="${o.before || 0}" w:after="${o.after ?? 60}"/>${o.ind ? `<w:ind w:left="${o.ind}" w:hanging="${o.ind}"/>` : ""}</w:pPr>`;
+}
+const wp = (pp, runs) => `<w:p>${pp}${runs}</w:p>`;
+const TAB = "<w:r><w:tab/></w:r>";
+function docxBody(M) {
+  return M.map((m) => {
+    switch (m.k) {
+      case "name": return wp(ppr({ after: 40 }), wr(m.text, { b: 1, sz: 36 }));
+      case "headline": return wp(ppr({ after: 40 }), wr(m.text, { b: 1, sz: 24 }));
+      case "contact": return wp(ppr({ after: 120 }), wr(m.text, { sz: 19, color: "555555" }));
+      case "h": return wp(ppr({ keep: 1, rule: 1, before: 220, after: 80 }), wr(m.text, { b: 1, sz: 22 }));
+      case "jobhead": return wp(ppr({ keep: 1, tab: 9638, before: 120, after: 0 }), wr(m.text, { b: 1 }) + (m.right ? TAB + wr(m.right, { b: 1 }) : ""));
+      case "sub": return wp(ppr({ keep: 1, after: 40 }), wr(m.text, { i: 1, color: "555555" }));
+      case "bullet": return wp(ppr({ ind: 284, after: 20 }), wr("•") + TAB + wr(m.text));
+      default: return wp(ppr({ after: 60 }), (m.bold ? wr(m.bold, { b: 1 }) : "") + wr(m.text));
+    }
+  }).join("");
+}
+async function docxBlob(bodyXml, title, author) {
+  const z = new JSZip(), lang = isEn() ? "en-US" : "es-CL";
+  z.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>');
+  z.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>');
+  z.file("word/_rels/document.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file("word/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${lang}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`);
+  z.file("docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(title)}</dc:title><dc:creator>${esc(author)}</dc:creator><dc:language>${lang}</dc:language></cp:coreProperties>`);
+  z.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${bodyXml}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1021" w:right="1134" w:bottom="1021" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  return z.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+}
+
+/* ---------- PDF con texto seleccionable (legible por ATS) ---------- */
+function layoutPDF(M, title, author) {
+  const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
+  const L = 50, R = 545, W = R - L, BOT = 800, LH = 13.9; let y = 58;
+  const safe = (s) => String(s).replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...").replace(/•/g, "-").replace(/[^\x00-\xFF]/g, "");
+  const need = (h) => { if (y + h > BOT) { doc.addPage(); y = 58; } };
+  const font = (size, style, gray = 20) => { doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(gray); };
+  const write = (s, size, style, x, w, gray = 20) => { font(size, style, gray); const lh = size * 1.32; for (const ln of doc.splitTextToSize(safe(s), w)) { need(lh); doc.text(ln, x, y); y += lh; } };
+  // Párrafo con etiqueta en negrita en la misma línea ("Herramientas: Excel, …"), con salto de línea palabra por palabra
+  const rich = (b, t, size, x, w) => {
+    const lh = size * 1.32, toks = [];
+    font(size, "normal"); const sp = doc.getTextWidth(" ");
+    const push = (s, st) => { for (const p of safe(s).split(/\s+/).filter(Boolean)) { font(size, st); if (doc.getTextWidth(p) > w) doc.splitTextToSize(p, w).forEach((q) => toks.push([q, st])); else toks.push([p, st]); } };
+    push(b, "bold"); push(t, "normal");
+    let line = [], lw = 0;
+    const flush = () => {
+      need(lh); let cx = x, k = 0;
+      while (k < line.length) {
+        const st = line[k][1]; let s = "";
+        while (k < line.length && line[k][1] === st) { s += (s || cx > x ? " " : "") + line[k][0]; k++; }
+        font(size, st); doc.text(s, cx, y); cx += doc.getTextWidth(s);
+      }
+      y += lh; line = []; lw = 0;
+    };
+    for (const tk of toks) {
+      font(size, tk[1]); const tw = doc.getTextWidth(tk[0]);
+      if (line.length && lw + sp + tw > w) flush();
+      lw += (line.length ? sp : 0) + tw; line.push(tk);
+    }
+    if (line.length) flush();
+  };
+  for (const m of M) {
+    if (m.k === "name") { write(m.text, 20, "bold", L, W); y += 2; }
+    else if (m.k === "headline") write(m.text, 12, "bold", L, W);
+    else if (m.k === "contact") { write(m.text, 9.5, "normal", L, W, 85); y += 4; }
+    else if (m.k === "h") { y += 10; need(34); write(m.text, 11, "bold", L, W); doc.setDrawColor(160); doc.setLineWidth(0.6); doc.line(L, y - 10, R, y - 10); y += 3; }
+    else if (m.k === "jobhead") {
+      y += 4; need(30); font(10.5, "bold");
+      const rw = m.right ? doc.getTextWidth(safe(m.right)) + 14 : 0;
+      if (m.right) doc.text(safe(m.right), R, y, { align: "right" });
+      write(m.text, 10.5, "bold", L, W - rw);
+    }
+    else if (m.k === "sub") write(m.text, 10, "italic", L, W, 85);
+    else if (m.k === "bullet") {
+      font(10.5, "normal");
+      doc.splitTextToSize(safe(m.text), W - 14).forEach((ln, k) => {
+        need(LH); if (k === 0) { doc.setFillColor(40); doc.circle(L + 4, y - 3.5, 1.4, "F"); }
+        doc.text(ln, L + 14, y); y += LH;
+      });
+    } else { rich(m.bold || "", m.text, 10.5, L, W); y += 2; }
+  }
+  doc.setProperties({ title, author, creator: "CV a Medida" });
+  const pages = doc.getNumberOfPages();
+  return { doc, pages, frac: pages - 1 + Math.min(1, Math.max(0, (y - 58) / (BOT - 58))) };
+}
+const pdfBlob = (M, title, author) => layoutPDF(M, title, author).doc.output("blob");
+
+/* ---------- Regla fija de extensión (medida con el mismo diseño del PDF) ---------- */
+function measure() {
+  if (!S.cv) return { pages: 0, frac: 0, label: "0" };
+  let r;
+  try { r = layoutPDF(modelFromSheet(), "", ""); }
+  catch { const f = Math.max(0.1, words(S.afterText) / 400); r = { pages: Math.ceil(f), frac: f }; } // sin jsPDF: estimación por palabras
+  return { pages: r.pages, frac: r.frac, label: r.frac.toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) };
+}
+/* Con tope de 2 páginas, una segunda página ocupada en menos de un 30 % se ve descuidada: conviene 1 página completa */
+const SPILL = 1.3;
+function fitGoal(m) { const t = pageTarget(); return m.pages > t ? t : t === 2 && m.pages === 2 && m.frac < SPILL ? 1 : 0; }
+function updateMeter() {
+  const el = $("#pageMeter"), fit = $("#btnFit");
+  if (!S.cv) { el.hidden = true; fit.hidden = true; return null; }
+  const m = measure(), t = pageTarget(), goal = fitGoal(m), spill = goal && goal < t;
+  el.hidden = false; el.className = "chip " + (m.pages > t ? "miss" : spill ? "warn" : "ok");
+  el.textContent = `${m.label} de ${t} ${t === 1 ? "página" : "páginas"}` + (spill ? " · la 2.ª queda casi vacía" : "");
+  el.title = spill ? "En 1 página completa se ve más sólido. Medido con el mismo diseño del PDF descargable." : "Medido con el mismo diseño del PDF descargable";
+  fit.textContent = goal === 1 ? "Ajustar a 1 página" : "Ajustar a 2 páginas";
+  fit.hidden = !goal || !S.sample;
+  return m;
+}
+const snapshot = () => ({ cv: S.cv, text: S.afterText, changes: S.changes, pitch: S.pitch, hand: S.handEdited, html: $("#sheet").innerHTML });
+function restore(p) {
+  Object.assign(S, { cv: p.cv, afterText: p.text, changes: p.changes, pitch: p.pitch, handEdited: p.hand });
+  renderSheet(); if (p.hand) { $("#sheet").innerHTML = p.html; updateMeter(); }
+  renderChanges(); renderRecruiter(); renderSide();
+}
+function promptFit(m, t) {
+  const spill = t < pageTarget(), keep = keptKws(sheetText());
+  return `${RECRUITER}
+
+${spill ? `Este CV adaptado mide ${m.label} páginas A4: la segunda página queda casi vacía y eso se ve descuidado. Condénsalo a 1 página completa (unas 340 a 390 palabras en total)`
+    : `Este CV adaptado mide ${m.label} páginas A4 y la regla fija es ${t === 1 ? "1 página" : "un máximo de 2 páginas"}. Acórtalo hasta que quepa con holgura (${t === 1 ? "unas 340 a 390 palabras" : "unas 700 palabras"} en total)`} sin perder lo que hace que llamen al candidato:
+- Conserva el titular, los logros más relevantes con cifras y estas palabras clave de la vacante, con la misma escritura: ${keep.join(", ") || "las que ya tiene"}.
+- Recorta primero: cargos antiguos o sin relación con la vacante (quítalos o déjalos en una línea), bullets repetidos o genéricos, habilidades duplicadas, la enseñanza media si hay estudios superiores, información adicional que la vacante no pide (salvo "Disponibilidad inmediata", que cuesta una línea) y un resumen de más de 3 líneas.
+- No agregues nada nuevo. Mantén el idioma, el tono, la persona gramatical, los marcadores [ ] y el "pitch". No digas cuántas páginas mide.
+- "changes": solo los recortes que hiciste.
+Responde solo con el JSON, con esta forma exacta:
+${CV_SHAPE}
+
+CV ADAPTADO ACTUAL:
+"""
+${S.handEdited ? sheetText() : JSON.stringify(S.cv)}
+"""
+
+VACANTE (${inp().title || "cargo no indicado"}):
+"""
+${clip(inp().job, 8000)}
+"""`;
+}
+async function enforcePages(signal) {
+  let m = measure(); const t = fitGoal(m);
+  if (!t) return true;
+  const spill = t < pageTarget(), prev = spill ? snapshot() : null, before = sheetText();
+  setStatus(spill ? `El CV ocupa ${m.label} páginas y la segunda queda casi vacía. Condensándolo a 1 página completa…`
+    : `El CV quedó en ${m.label} páginas. Ajustándolo a ${t === 1 ? "1 página" : "2 páginas"}, que es la regla fija…`, "", true);
+  try {
+    const r = await S.sample.json(promptFit(m, t), { signal, modelTier: "default", cache: false });
+    applyCV(r, true);
+  } catch (e) {
+    if (e?.code === "cancelled") throw e;
+    if (spill) { setStatus(`El CV quedó en ${m.label} páginas (dentro del tope) y no se pudo condensar a 1. ${errMsg(e)}`, "warn"); return false; }
+    setStatus(`El CV mide ${m.label} páginas y no se pudo ajustar solo. ${errMsg(e)}`, "warn");
+    return false;
+  }
+  if (spill) {
+    // Condensar es opcional: si al hacerlo se pierde un requisito clave, se mantiene la versión anterior
+    const lost = lostKws(before, S.afterText, true);
+    if (lost.length) {
+      restore(prev);
+      setStatus(`Lo dejé en ${m.label} páginas: al condensarlo a 1 se perdían requisitos clave (${lost.slice(0, 4).join(", ")}). Si prefieres 1 página, recorta con "Editar a mano".`, "warn");
+      return false;
+    }
+    return true;
+  }
+  m = measure();
+  if (m.pages <= t) return true;
+  setStatus(`El CV aún mide ${m.label} páginas. Presiona "${$("#btnFit").textContent}" o recorta con "Editar a mano".`, "warn");
+  return false;
+}
+
+/* ---------- Descargas y copia ---------- */
+/* Descarga directa desde el navegador */
+function save(filename, data) {
+  try {
+    const blob = data instanceof Blob ? data : new Blob([String(data)], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast("Archivo listo: " + filename);
+  } catch { toast("No se pudo descargar el archivo."); }
+}
+/* Copia síncrona dentro del clic (funciona también en navegadores que bloquean la API del portapapeles) */
+function execCopy(text) {
+  const t = document.createElement("textarea"), prev = document.activeElement;
+  t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+  document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  t.remove(); try { prev?.focus?.({ preventScroll: true }); } catch {}
+  return ok;
+}
+function copyText(text, el) {
+  const done = () => toast("Copiado al portapapeles.");
+  if (execCopy(text)) return done();
+  const sel = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Texto seleccionado: presiona Ctrl+C para copiarlo."); };
+  try { navigator.clipboard.writeText(text).then(done, sel); } catch { sel(); }
+}
+const cvTitle = () => (S.cv?.name || "CV") + " – " + (inp().title || S.cv?.headline || "CV");
+
+/* ---------- Pestañas, borrador, reinicio ---------- */
+function selectTab(name) {
+  $$(".tab").forEach((t) => { const on = t.dataset.tab === name; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+  $$(".pane").forEach((p) => { p.hidden = p.dataset.pane !== name; });
+}
+const FIELDS = ["cvText", "jobText", "jobTitle", "jobCompany"];
+let draftTimer;
+function saveDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(() => FIELDS.forEach((id) => store.set(id, $("#" + id).value)), 400); }
+function loadDraft() {
+  const v = FIELDS.map((id) => store.get(id));
+  if (!v[0] && !v[1]) return false;
+  FIELDS.forEach((id, k) => { $("#" + id).value = v[k] || ""; });
+  return true;
+}
+function markUserData() {
+  $("#cvTag").textContent = "Ejemplo"; $("#jobTag").textContent = "Ejemplo";
+  $("#cvTag").hidden = $("#cvText").value.trim() !== SAMPLE_CV.trim();
+  $("#jobTag").hidden = $("#jobText").value.trim() !== SAMPLE_JOB.trim();
+}
+function resetResults() {
+  if (S.busy) S.ctl?.abort();
+  Object.assign(S, { kws: null, kwsSrc: "local", analysis: null, cv: null, afterText: "", changes: [], questions: [], answers: [], pitch: [], letter: "", chat: [], editing: false, handEdited: false });
+  $("#letterOut").hidden = true; $("#cpLetter").hidden = true; $("#dlLetter").hidden = true; $("#msgs").replaceChildren();
+  renderSheet(); renderRecruiter(); renderChanges(); renderQuestions(); setStep(1); setBusy(false);
+}
+
+/* ---------- Eventos ---------- */
+FIELDS.forEach((id) => $("#" + id).addEventListener("input", () => {
+  if (id !== "cvText" && S.kwsSrc === "ai") { S.kws = null; S.kwsSrc = "local"; }
+  markUserData(); saveDraft(); clearTimeout(S.rt); S.rt = setTimeout(renderSide, 250);
+}));
+$("#cvFile").addEventListener("change", (e) => { loadFile(e.target.files[0]); e.target.value = ""; });
+const panel = $("#cvPanel"), drop = $("#cvDrop");
+panel.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); drop.classList.add("over"); } });
+panel.addEventListener("dragleave", (e) => { if (!panel.contains(e.relatedTarget)) drop.classList.remove("over"); });
+panel.addEventListener("drop", (e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); drop.classList.remove("over"); loadFile(e.dataTransfer.files[0]); } });
+$("#btnRun").addEventListener("click", runAll);
+$("#btnCopyPrompt").addEventListener("click", () => {
+  const i = inp();
+  if (words(i.cv) < 60) return setStatus("Tu CV parece incompleto. Pega el texto completo o sube el archivo.", "err");
+  if (words(i.job) < 40) return setStatus("Pega la descripción completa de la vacante, con funciones y requisitos.", "err");
+  fallbackPrompt(i);
+});
+$("#optConsent").checked = store.get("consent") === "1";
+$("#optConsent").addEventListener("change", (e) => { store.set("consent", e.target.checked ? "1" : ""); if (e.target.checked) setStatus(""); });
+let clearArm = 0, clearTimer;
+$("#btnClear").addEventListener("click", () => {
+  const b = $("#btnClear");
+  if (Date.now() - clearArm > 3000) { clearArm = Date.now(); b.textContent = "¿Borrar todo? Confirmar"; clearTimeout(clearTimer); clearTimer = setTimeout(() => { b.textContent = "Limpiar"; }, 3000); return; }
+  clearArm = 0; b.textContent = "Limpiar";
+  FIELDS.forEach((id) => { $("#" + id).value = ""; store.del(id); });
+  resetResults(); markUserData(); renderSide(); setStatus(""); $("#cvText").focus();
+});
+$$(".tab").forEach((t) => t.addEventListener("click", () => selectTab(t.dataset.tab)));
+$(".tabs").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const tabs = $$(".tab"), k = tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+  const n = tabs[(k + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; selectTab(n.dataset.tab); n.focus();
+});
+$("#btnEdit").addEventListener("click", () => {
+  S.editing = !S.editing; const sh = $("#sheet");
+  sh.contentEditable = String(S.editing);
+  $("#btnEdit").textContent = S.editing ? "Terminar edición" : "Editar a mano"; $("#editHint").hidden = !S.editing;
+  if (S.editing) sh.focus();
+  else {
+    S.handEdited = true; S.afterText = sheetText(); renderSide();
+    const m = updateMeter();
+    toast(m && m.pages > pageTarget() ? `Ojo: ahora mide ${m.label} páginas y el máximo es ${pageTarget()}.` : "Cambios guardados en la hoja.");
+  }
+});
+$("#optLen").addEventListener("change", updateMeter);
+$("#btnFit").addEventListener("click", async () => {
+  if (S.busy || !S.sample || !S.cv) return;
+  S.ctl = new AbortController(); setBusy(true);
+  try { if (await enforcePages(S.ctl.signal)) { setStatus(""); toast(measure().pages === 1 ? "Listo: el CV quedó en 1 página." : "Listo: el CV quedó dentro del límite de 2 páginas."); } }
+  catch (e) { setStatus(errMsg(e), e?.code === "cancelled" ? "warn" : "err"); }
+  finally { setBusy(false); }
+});
+$("#dlDocx").addEventListener("click", async () => {
+  try { save(fileBase() + ".docx", await docxBlob(docxBody(modelFromSheet()), cvTitle(), S.cv?.name || "")); }
+  catch { toast("No se pudo generar el Word."); }
+});
+$("#dlPdf").addEventListener("click", () => {
+  try { save(fileBase() + ".pdf", pdfBlob(modelFromSheet(), cvTitle(), S.cv?.name || "")); }
+  catch { toast("No se pudo generar el PDF."); }
+});
+$("#dlTxt").addEventListener("click", () => save(fileBase() + ".txt", modelText(modelFromSheet())));
+$("#cpCv").addEventListener("click", () => copyText(modelText(modelFromSheet()), $("#sheet")));
+$("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); refine($("#chatIn").value); });
+$$("#suggest [data-say]").forEach((b) => b.addEventListener("click", () => refine(b.dataset.say)));
+$("#btnAnswers").addEventListener("click", useAnswers);
+$("#btnLetter").addEventListener("click", makeLetter);
+$("#cpLetter").addEventListener("click", () => copyText(S.letter, $("#letterOut")));
+$("#dlLetter").addEventListener("click", async () => {
+  const body = S.letter.split(/\n/).map((l) => wp(ppr({ after: l.trim() ? 60 : 120 }), wr(l, { sz: 22 }))).join("");
+  try { save(fileBase().replace("_CV", "_Carta") + ".docx", await docxBlob(body, "Carta de presentación", S.cv?.name || "")); } catch { toast("No se pudo generar el Word."); }
+});
+
+/* ---------- Inicio ---------- */
+if (!loadDraft()) {
+  $("#cvText").value = SAMPLE_CV; $("#jobText").value = SAMPLE_JOB;
+  $("#jobTitle").value = SAMPLE_JOB_TITLE; $("#jobCompany").value = SAMPLE_JOB_COMPANY;
+}
+markUserData(); renderSide(); renderSheet(); renderRecruiter(); renderChanges(); renderQuestions(); selectTab("cv");
+initAI();
+</script>
+</body>
+</html>
